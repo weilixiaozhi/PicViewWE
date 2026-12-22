@@ -1,0 +1,214 @@
+using PicView.Core.Models;
+using PicView.Core.ViewModels;
+
+namespace PicView.Core.Navigation;
+
+/// <summary>
+/// What a file event in its folder means for one tab: its file list, the file it shows and its title. The gallery
+/// follows the file list by itself (ADR-0010). The watcher has already removed the file's stale image and thumbnail
+/// from the shared caches.
+/// </summary>
+internal sealed class FolderChanges(TabViewModel tab)
+{
+    public ValueTask HandleAsync(FolderChange change, CancellationToken ct) => change.Kind switch
+    {
+        FolderChangeKind.Created => CreatedAsync(change),
+        FolderChangeKind.Changed => ChangedAsync(change, ct),
+        FolderChangeKind.Renamed => RenamedAsync(change, ct),
+        FolderChangeKind.Deleted => DeletedAsync(change),
+        FolderChangeKind.SubfolderDeleted => SubfolderDeletedAsync(change),
+        FolderChangeKind.FolderRenamed => FolderRenamed(change),
+        _ => ValueTask.CompletedTask
+    };
+
+    /// <summary>
+    /// Follows the files the tab browses in a renamed folder to their new paths, showing the same file.
+    /// </summary>
+    private ValueTask FolderRenamed(FolderChange change)
+    {
+        if (tab.ImageIterator is not { } iterator || change.OldFullPath is not { } oldFolder)
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        var newFolder = change.File.FullName;
+        var moved = iterator.RenameFolder(oldFolder, newFolder);
+        if (moved.Length is 0)
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        FollowListedDirectory(oldFolder, newFolder);
+
+        // The shown images are the same, only their paths changed
+        if (tab.Model.FileInfo is { } shown &&
+            FolderChange.PathInRenamedFolder(shown.FullName, oldFolder, newFolder) is { } shownPath)
+        {
+            tab.UpdateShownFile(shown.FullName, new FileInfo(shownPath));
+        }
+        if (tab.SecondaryModel?.FileInfo is { } secondary &&
+            FolderChange.PathInRenamedFolder(secondary.FullName, oldFolder, newFolder) is { } secondaryPath)
+        {
+            tab.UpdateShownFile(secondary.FullName, new FileInfo(secondaryPath));
+        }
+
+        return ValueTask.CompletedTask;
+    }
+
+    // The Listed Directory under its new name keeps its File Order, which the first tab to follow takes there
+    private void FollowListedDirectory(string oldFolder, string newFolder)
+    {
+        if (tab.Order.ListedDirectory.CurrentValue is not { } listed)
+        {
+            return;
+        }
+
+        var renamed = string.Equals(listed, Path.TrimEndingDirectorySeparator(oldFolder),
+            StringComparison.OrdinalIgnoreCase)
+            ? newFolder
+            : FolderChange.PathInRenamedFolder(listed, oldFolder, newFolder);
+        if (renamed is not null)
+        {
+            tab.Order.Record(renamed, tab.Order.Ordering.Order);
+        }
+    }
+
+    /// <summary>
+    /// Follows each file the tab browses in the deleted subfolder as if it were deleted on its own.
+    /// </summary>
+    private async ValueTask SubfolderDeletedAsync(FolderChange change)
+    {
+        if (tab.ImageIterator is not { } iterator)
+        {
+            return;
+        }
+
+        var subfolder = Path.TrimEndingDirectorySeparator(change.File.FullName) + Path.DirectorySeparatorChar;
+        var deleted = iterator.Files
+            .Where(file => file.FullName.StartsWith(subfolder, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        foreach (var file in deleted)
+        {
+            await DeletedAsync(change with { Kind = FolderChangeKind.Deleted, File = file }).ConfigureAwait(false);
+        }
+    }
+
+    private ValueTask CreatedAsync(FolderChange change)
+    {
+        if (tab.ImageIterator is not { } iterator)
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        var file = change.File;
+
+        // A file created over one in the list, as when overwriting it
+        if (iterator.Replace(file, change.Details) >= 0)
+        {
+            tab.UpdateShownFile(file.FullName, file);
+            return ValueTask.CompletedTask;
+        }
+
+        iterator.Insert(file, change.Details);
+        iterator.NotifyFileAdded();
+        return ValueTask.CompletedTask;
+    }
+
+    private async ValueTask ChangedAsync(FolderChange change, CancellationToken ct)
+    {
+        if (tab.ImageIterator is not { } iterator)
+        {
+            return;
+        }
+
+        var file = change.File;
+        iterator.Replace(file, change.Details);
+
+        // Update the shown file's details to reflect its new size
+        if (tab.IsShownFile(file.FullName) && await change.Details.GetAsync(ct).ConfigureAwait(false) is { } details)
+        {
+            tab.UpdateShownFile(file.FullName, file, details.PixelWidth, details.PixelHeight);
+        }
+    }
+
+    private async ValueTask RenamedAsync(FolderChange change, CancellationToken ct)
+    {
+        var file = change.File;
+        if (tab.ImageIterator is not { } iterator || change.OldFullPath is null)
+        {
+            return;
+        }
+
+        // A temp file renamed over a file in the list, as when Windows Explorer saves an edited property: the
+        // original was renamed aside first, which is ignored as it is not an image, so it is still in the list
+        if (!Contains(iterator, change.OldFullPath) && Contains(iterator, file.FullName))
+        {
+            await ChangedAsync(change, ct).ConfigureAwait(false);
+            return;
+        }
+
+        iterator.Move(change.OldFullPath, file, change.Details);
+
+        // The same image under a new name is not shown anew: its model keeps its image, size and TIFF page, so zoom and
+        // orientation survive, and its View History entries were renamed before this (ADR-0012), so nothing is recorded
+        tab.UpdateShownFile(change.OldFullPath, file);
+    }
+
+    private async ValueTask DeletedAsync(FolderChange change)
+    {
+        if (tab.ImageIterator is not { } iterator)
+        {
+            return;
+        }
+        var oldIndex = iterator.CurrentIndex;
+        var currentFile = tab.Model.FileInfo;
+        if (currentFile is null)
+        {
+            return;
+        }
+        var wasShownFileDeleted = IsSamePath(currentFile, change.File);
+        var wasPartnerDeleted = !wasShownFileDeleted && tab.SecondaryModel?.FileInfo is { } partner &&
+                                IsSamePath(partner, change.File);
+
+        var removeIndex = iterator.Remove(change.File.FullName);
+        if (removeIndex is -1)
+        {
+            return;
+        }
+
+        if (iterator.Files.Count is 0)
+        {
+            await tab.BecomeFreshAsync().ConfigureAwait(false);
+            return;
+        }
+
+        if (wasShownFileDeleted)
+        {
+            var isNavigatingBackwards = Settings.Navigation.IsNavigatingBackwardsWhenDeleting;
+            var targetIndex = isNavigatingBackwards ? oldIndex - 1 : oldIndex;
+            targetIndex = Math.Clamp(targetIndex, 0, iterator.Files.Count - 1);
+            // With Side-by-Side on, the iterator shows the pair that holds the index (ADR-0024)
+            await iterator.IterateToIndexAsync(targetIndex, tab.GetTabCancellation()).ConfigureAwait(false);
+        }
+        else if (wasPartnerDeleted)
+        {
+            // The shown image stays, with the image after it as its partner now
+            await iterator.IterateToIndexAsync(iterator.CurrentIndex, tab.GetTabCancellation()).ConfigureAwait(false);
+        }
+    }
+
+    private static bool IsSamePath(FileInfo a, FileInfo b) =>
+        a.FullName.AsSpan().Equals(b.FullName.AsSpan(), StringComparison.OrdinalIgnoreCase);
+
+    private static bool Contains(Interfaces.IImageIterator iterator, string path)
+    {
+        foreach (var file in iterator.Files)
+        {
+            if (string.Equals(file.FullName, path, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+}

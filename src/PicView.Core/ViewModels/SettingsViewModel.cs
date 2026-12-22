@@ -1,0 +1,593 @@
+using PicView.Core.ColorHandling;
+using PicView.Core.Config;
+using PicView.Core.DebugTools;
+using PicView.Core.ISettings;
+using PicView.Core.Localization;
+using PicView.Core.SettingsSearch;
+using R3;
+
+// ReSharper disable CompareOfFloatsByEqualityOperator
+
+namespace PicView.Core.ViewModels;
+
+public class SettingsViewModel : IDisposable
+{
+    private readonly GlobalSettingsViewModel _globalSettings;
+    private readonly Stack<NavigationState> _backStack = new();
+    private DisposableBag _disposables;
+    private List<SettingsSearchItem> _allSuggestions;
+    private IReadOnlySet<SettingKey>? _settingsOnPage;
+    private IReadOnlySet<SettingsCategory>? _categoriesOnPage;
+    private readonly Stack<NavigationState> _forwardStack = new();
+    private NavigationState _currentState;
+    private bool _isNavigatingHistory;
+    
+    // Services
+    private IThemeService? _themeService;
+    private ILanguageService? _languageService;
+    private IImageSettingsService? _imageSettingsService;
+
+    public BindableReactiveProperty<List<SettingsCategoryItem>> Categories { get; } = new();
+
+    public SettingsViewModel(TranslationViewModel translation, GlobalSettingsViewModel globalSettings)
+    {
+        _globalSettings = globalSettings;
+        globalSettings.InitializeExtraSettings();
+        Categories.Value =
+        [
+            new SettingsCategoryItem(translation.GeneralSettings, "GeneralSettingsImage", SettingsCategory.General),
+            new SettingsCategoryItem(translation.Appearance, "PaletteImage", SettingsCategory.Appearance),
+            new SettingsCategoryItem(translation.InterfaceConfiguration, "ColumnsSettingsImage", SettingsCategory.Interface),
+            new SettingsCategoryItem(translation.Image, "ImageSettingImage", SettingsCategory.Image),
+            new SettingsCategoryItem(translation.Navigation, "SignPostImage", SettingsCategory.Navigation),
+            new SettingsCategoryItem(translation.GallerySettings, "GalleryImage", SettingsCategory.Gallery),
+            new SettingsCategoryItem(translation.Window, "WindowImage", SettingsCategory.Window),
+            new SettingsCategoryItem(translation.Language, "LanguageSettingsImage", SettingsCategory.Language),
+            new SettingsCategoryItem(translation.FileAssociations, "FileAssociationImage", SettingsCategory.FileAssociations)
+        ];
+        
+        StartUpIndex = new BindableReactiveProperty<int>(StartUpIndexFor(globalSettings.IsFileHistoryEnabled.Value));
+
+        NavigateToCategoryCommand = new ReactiveCommand<SettingsCategory>();
+        NavigateToCategoryCommand.Subscribe(category =>
+        {
+            SelectedCategory.Value = category;
+            IsOverviewVisible.Value = false;
+        }, DebugHelper.LogError(nameof(SettingsViewModel), nameof(NavigateToCategoryCommand)))
+        .AddTo(ref _disposables);
+
+        IsOverviewVisible.Subscribe(_ => OnStateChanged(), DebugHelper.LogError(nameof(SettingsViewModel), nameof(IsOverviewVisible))).AddTo(ref _disposables);
+        SelectedCategory.Subscribe(_ => OnStateChanged(), DebugHelper.LogError(nameof(SettingsViewModel), nameof(SelectedCategory))).AddTo(ref _disposables);
+
+        _currentState = GetCurrentState();
+
+        GoBackCommand = IsBackButtonEnabled.ToReactiveCommand(_ => GoBack()).AddTo(ref _disposables);
+        GoForwardCommand = IsForwardButtonEnabled.ToReactiveCommand(_ => GoForward()).AddTo(ref _disposables);
+        GoHomeCommand = IsHome.ToReactiveCommand(_ => GoHome()).AddTo(ref _disposables);
+        
+        // Navigation Properties
+        IsRespectingArchiveStructure.Subscribe(x => Settings.Navigation.IsRespectingArchiveStructure = x).AddTo(ref _disposables);
+        
+        // The published setting writes the record and saves (ADR-0020)
+        ToggleFadeButtonsCommand = new ReactiveCommand(_ =>
+            globalSettings.ShowFadeButtons.Value = !globalSettings.ShowFadeButtons.Value).AddTo(ref _disposables);
+
+        // Search Initialization
+        _allSuggestions = SettingsSearchIndex.Build();
+
+        ClearSearchCommand = new ReactiveCommand(_ => SearchQuery.Value = string.Empty).AddTo(ref _disposables);
+
+        SearchQuery.Subscribe(Search, DebugHelper.LogError(nameof(SettingsViewModel), nameof(SearchQuery)))
+        .AddTo(ref _disposables);
+
+        // The suggestions are text this window keeps, so they are rebuilt when the language changes
+        translation.LanguageChanged.Subscribe(_ => Retranslate(),
+                DebugHelper.LogError(nameof(SettingsViewModel), nameof(Retranslate)))
+            .AddTo(ref _disposables);
+
+        UpdateNavigationProperties();
+    }
+
+    private void Search(string query)
+    {
+        var hasText = !string.IsNullOrEmpty(query);
+        IsSearchVisible.Value = hasText;
+
+        if (!hasText)
+        {
+            Suggestions.Value = [];
+            return;
+        }
+
+        var found = SettingsSearchIndex.Search(_allSuggestions, query);
+        found.RemoveAll(item => !IsOnPage(item));
+        Suggestions.Value = found;
+    }
+
+    private bool IsOnPage(SettingsSearchItem item)
+    {
+        if (item.Key is { } key)
+        {
+            return _settingsOnPage is null || _settingsOnPage.Contains(key);
+        }
+
+        return _categoriesOnPage is null || _categoriesOnPage.Contains(item.Category);
+    }
+
+    /// <summary>
+    /// Tells the search which settings and categories the Settings window shows on this system, so nothing it
+    /// cannot lead to is suggested. Until it is called, everything is suggested.
+    /// </summary>
+    public void SetSettingsOnPage(IReadOnlySet<SettingKey> settings, IReadOnlySet<SettingsCategory> categories)
+    {
+        _settingsOnPage = settings;
+        _categoriesOnPage = categories;
+
+        if (Suggestions.Value is { Count: > 0 })
+        {
+            Search(SearchQuery.Value);
+        }
+    }
+
+    /// <summary>
+    /// Rebuilds the suggestions from the current language. A query that is showing suggestions is run again, so
+    /// they are in the new language; a closed suggestion list stays closed.
+    /// </summary>
+    private void Retranslate()
+    {
+        _allSuggestions = SettingsSearchIndex.Build();
+
+        if (Suggestions.Value is { Count: > 0 })
+        {
+            Search(SearchQuery.Value);
+        }
+    }
+
+    public void Initialize(IThemeService themeService, ILanguageService languageService, IImageSettingsService imageSettingsService)
+    {
+        _themeService = themeService;
+        _languageService = languageService;
+        _imageSettingsService = imageSettingsService;
+        
+        AvailableLanguages.Value = _languageService.GetAvailableLanguages()
+            .Select(x => new LanguageItem(x.Code, x.DisplayName)).ToList();
+        
+        SubscriptionSettingsUpdate();
+    }
+
+    public SettingsWindowConfig? SettingsWindowConfig { get; set; }
+
+    private static int StartUpIndexFor(bool isFileHistoryEnabled) =>
+        isFileHistoryEnabled ? (int)Settings.StartUp.Behavior : (int)StartUpBehavior.None;
+
+    // General
+    /// <summary>
+    /// The start-up choice, the index of <see cref="StartUpBehavior"/>. It shows <see cref="StartUpBehavior.None"/> while
+    /// file history is off, without touching the stored behavior.
+    /// </summary>
+    public BindableReactiveProperty<int> StartUpIndex { get; }
+    
+    public BindableReactiveProperty<bool> IsNavigatingBackwardsWhenDeleting { get; } = new(Settings.Navigation.IsNavigatingBackwardsWhenDeleting);
+    public BindableReactiveProperty<int> DeletionIndex { get; } = new(Settings.Navigation.IsNavigatingBackwardsWhenDeleting ? 1 : 0);
+
+    // Appearance
+    public BindableReactiveProperty<int> ThemeIndex { get; } = new(Settings.Theme.GlassTheme ? 2 : Settings.Theme.Dark ? 0 : 1);
+    public BindableReactiveProperty<int> ColorThemeIndex { get; } = new(Settings.Theme.ColorTheme);
+    public BindableReactiveProperty<int> WindowBackdropIndex { get; } = new((int)WindowBackdrops.Current);
+
+    /// <summary>
+    /// Whether the Mica backdrop is offered: Windows 11 and later.
+    /// </summary>
+    public bool IsMicaSupported => WindowBackdrops.IsMicaSupported;
+    
+    // Image
+    public BindableReactiveProperty<bool> IsScalingSetToNearestNeighbor { get; } = new(Settings.ImageScaling.IsScalingSetToNearestNeighbor);
+    public BindableReactiveProperty<int> ImageScalingIndex { get; } = new(Settings.ImageScaling.IsScalingSetToNearestNeighbor ? 1 : 0);
+    public BindableReactiveProperty<bool> IsAutoPlayingMotionPhotos { get; } = new(Settings.UIProperties.AutoPlayMotionPhotos);
+
+    // Language
+    public BindableReactiveProperty<List<LanguageItem>> AvailableLanguages { get; } = new();
+    public BindableReactiveProperty<string> UserLanguage { get; } = new(Settings.UIProperties.UserLanguage, StringComparer.OrdinalIgnoreCase);
+
+    // Navigation
+    public BindableReactiveProperty<bool> IsRespectingArchiveStructure { get; } = new(Settings.Navigation.IsRespectingArchiveStructure);
+    public BindableReactiveProperty<bool> IsNavigatingByClicking { get; } =
+        new(Settings.Navigation.IsNavigatingByClicking);
+
+    public BindableReactiveProperty<bool> IsShowingRecycleDialog { get; } =
+        new(Settings.UIProperties.ShowRecycleConfirmation);
+
+    public BindableReactiveProperty<bool> IsShowingPermanentDeletionDialog { get; } =
+        new(Settings.UIProperties.ShowPermanentDeletionConfirmation);
+
+    public BindableReactiveProperty<bool> IsRecyclingOnSave { get; } = new(Settings.UIProperties.RecycleOnSave);
+
+
+    public BindableReactiveProperty<bool> IsShowingConfirmationOnEsc { get; } =
+        new(Settings.UIProperties.ShowConfirmationOnEsc);
+
+    public BindableReactiveProperty<bool> IsEscLeavingFullscreen { get; } =
+        new(Settings.WindowProperties.EscLeavesFullscreen);
+
+    public BindableReactiveProperty<double> WindowMargin => _globalSettings.WindowMargin;
+
+    public BindableReactiveProperty<double> NavSpeed { get; } = new(Settings.UIProperties.NavSpeed);
+    public BindableReactiveProperty<double> GetNavSpeed { get; } = new();
+    
+    // Commands for simple toggles or actions
+    public ReactiveCommand<ColorOptions> SetColorThemeCommand { get; } = new();
+    public ReactiveCommand<BackgroundType> SetBackgroundCommand { get; } = new();
+    public ReactiveCommand ToggleFadeButtonsCommand { get; }
+
+    
+    public BindableReactiveProperty<bool> IsSearchVisible { get; } = new(false);
+    public BindableReactiveProperty<string> SearchQuery { get; } = new(string.Empty, StringComparer.OrdinalIgnoreCase);
+    public ReactiveCommand ClearSearchCommand { get; }
+
+    public BindableReactiveProperty<List<SettingsSearchItem>> Suggestions { get; } = new([]);
+
+    public BindableReactiveProperty<bool> IsOverviewVisible { get; } = new(false);
+    public BindableReactiveProperty<SettingsCategory> SelectedCategory { get; } = new(SettingsCategory.General);
+    public ReactiveCommand<SettingsCategory> NavigateToCategoryCommand { get; }
+
+    public void Dispose()
+    {
+        Disposable.Dispose(_disposables,
+            GetNavSpeed,
+            GoBackCommand,
+            GoForwardCommand,
+            IsBackButtonEnabled,
+            IsEscLeavingFullscreen,
+            IsForwardButtonEnabled,
+            IsShowingConfirmationOnEsc,
+            IsShowingPermanentDeletionDialog,
+            IsShowingRecycleDialog,
+            IsRecyclingOnSave,
+            NavSpeed,
+            NavigateToCategoryCommand,
+            IsOverviewVisible,
+            SelectedCategory,
+            StartUpIndex,
+            IsNavigatingBackwardsWhenDeleting,
+            DeletionIndex,
+            ThemeIndex,
+            ColorThemeIndex,
+            WindowBackdropIndex,
+            IsScalingSetToNearestNeighbor,
+            ImageScalingIndex,
+            IsAutoPlayingMotionPhotos,
+            UserLanguage,
+            IsRespectingArchiveStructure,
+            SetColorThemeCommand,
+            SetBackgroundCommand,
+            SearchQuery,
+            IsSearchVisible,
+            ClearSearchCommand,
+            ToggleFadeButtonsCommand,
+            IsNavigatingByClicking
+            );
+    }
+
+    /// <summary>
+    /// Subscribes to settings properties changes and updates relevant application settings and UI state.
+    /// This method binds observable properties in the <see cref="SettingsViewModel"/> to the corresponding
+    /// settings in the application's configuration, ensuring real-time updates.
+    /// </summary>
+    public void SubscriptionSettingsUpdate()
+    {
+        Observable.EveryValueChanged(this, x => x.NavSpeed.CurrentValue)
+            .Subscribe(x =>
+            {
+                Settings.UIProperties.NavSpeed = x;
+                GetNavSpeed.Value = Math.Round(Settings.UIProperties.NavSpeed, 2);
+            }, DebugHelper.LogError(nameof(SettingsViewModel), nameof(SubscriptionSettingsUpdate)))
+            .AddTo(ref _disposables);
+        Observable.EveryValueChanged(this, x => x.IsShowingPermanentDeletionDialog.CurrentValue)
+            .SubscribeAwait(async (x, _) =>
+            {
+                Settings.UIProperties.ShowPermanentDeletionConfirmation = x;
+                await SaveSettingsAsync().ConfigureAwait(false);
+            }, DebugHelper.LogError(nameof(SettingsViewModel), nameof(SubscriptionSettingsUpdate)))
+            .AddTo(ref _disposables);
+
+        Observable.EveryValueChanged(this, x => x.IsShowingRecycleDialog.CurrentValue)
+            .SubscribeAwait(async (x, _) =>
+            {
+                Settings.UIProperties.ShowRecycleConfirmation = x;
+                await SaveSettingsAsync().ConfigureAwait(false);
+            }, DebugHelper.LogError(nameof(SettingsViewModel), nameof(SubscriptionSettingsUpdate)))
+            .AddTo(ref _disposables);
+
+        Observable.EveryValueChanged(this, x => x.IsRecyclingOnSave.CurrentValue)
+            .SubscribeAwait(async (x, _) =>
+            {
+                Settings.UIProperties.RecycleOnSave = x;
+                await SaveSettingsAsync().ConfigureAwait(false);
+            }, DebugHelper.LogError(nameof(SettingsViewModel), nameof(SubscriptionSettingsUpdate)))
+            .AddTo(ref _disposables);
+
+        Observable.EveryValueChanged(this, x => x.IsShowingConfirmationOnEsc.CurrentValue)
+            .Subscribe(x => Settings.UIProperties.ShowConfirmationOnEsc = x).AddTo(ref _disposables);
+
+        Observable.EveryValueChanged(this, x => x.IsEscLeavingFullscreen.CurrentValue)
+            .Subscribe(x => Settings.WindowProperties.EscLeavesFullscreen = x).AddTo(ref _disposables);
+
+        Observable.EveryValueChanged(this, x => x.IsNavigatingByClicking.CurrentValue)
+            .Subscribe(x => Settings.Navigation.IsNavigatingByClicking = x).AddTo(ref _disposables);
+        
+        // General
+        _globalSettings.IsFileHistoryEnabled
+            .Subscribe(isEnabled => StartUpIndex.Value = StartUpIndexFor(isEnabled),
+                DebugHelper.LogError(nameof(SettingsViewModel), nameof(SubscriptionSettingsUpdate)))
+            .AddTo(ref _disposables);
+
+        StartUpIndex
+            .SubscribeAwait(async (x, _) =>
+            {
+                // History off shows None and stores nothing, so a stored choice survives until history is back on. An
+                // index with no behavior, as -1 when the combobox has no selection, stores nothing either
+                if (!_globalSettings.IsFileHistoryEnabled.Value || x == (int)Settings.StartUp.Behavior ||
+                    !Enum.IsDefined((StartUpBehavior)x))
+                {
+                    return;
+                }
+
+                Settings.StartUp.Behavior = (StartUpBehavior)x;
+                await SaveSettingsAsync().ConfigureAwait(false);
+            }, DebugHelper.LogError(nameof(SettingsViewModel), nameof(SubscriptionSettingsUpdate)))
+            .AddTo(ref _disposables);
+
+        Observable.EveryValueChanged(this, x => x.DeletionIndex.CurrentValue)
+             .SubscribeAwait(async (x, _) => {
+                 IsNavigatingBackwardsWhenDeleting.Value = x == 1;
+                 Settings.Navigation.IsNavigatingBackwardsWhenDeleting = x == 1;
+                 await SaveSettingsAsync().ConfigureAwait(false);
+             }, DebugHelper.LogError(nameof(SettingsViewModel), nameof(SubscriptionSettingsUpdate)))
+             .AddTo(ref _disposables);
+        
+        // Appearance
+        Observable.EveryValueChanged(this, x => x.ThemeIndex.CurrentValue)
+            .SubscribeAwait(async (x, _) =>
+            {
+                _themeService?.SetTheme(x);
+                await SaveSettingsAsync().ConfigureAwait(false);
+            }, DebugHelper.LogError(nameof(SettingsViewModel), nameof(SubscriptionSettingsUpdate)))
+            .AddTo(ref _disposables);
+            
+        WindowBackdropIndex
+            .Skip(1)
+            .SubscribeAwait(async (x, _) =>
+            {
+                // -1, as the combobox gives with no selection, stores nothing
+                var backdrop = (WindowBackdrop)x;
+                if (!Enum.IsDefined(backdrop))
+                {
+                    return;
+                }
+
+                WindowBackdrops.Write(Settings.Theme, backdrop);
+                _themeService?.SetBackdrop(backdrop);
+                await SaveSettingsAsync().ConfigureAwait(false);
+            }, DebugHelper.LogError(nameof(SettingsViewModel), nameof(SubscriptionSettingsUpdate)))
+            .AddTo(ref _disposables);
+
+        SetColorThemeCommand
+            .Subscribe(x => {
+            ColorThemeIndex.Value = (int)x;
+            _themeService?.SetColorTheme((int)x);
+        }, DebugHelper.LogError(nameof(SettingsViewModel), nameof(SubscriptionSettingsUpdate)))
+        .AddTo(ref _disposables);
+
+        // The palette's one writer: the Active Main Window's own choice, which the palette shows
+        SetBackgroundCommand
+            .Subscribe(x => {
+            _themeService?.SetBackground((int)x);
+        }, DebugHelper.LogError(nameof(SettingsViewModel), nameof(SubscriptionSettingsUpdate)))
+        .AddTo(ref _disposables);
+
+        // Image
+        Observable.EveryValueChanged(this, x => x.ImageScalingIndex.CurrentValue)
+            .SubscribeAwait(async (x, _) => {
+                var isNearestNeighbor = x == 1;
+                IsScalingSetToNearestNeighbor.Value = isNearestNeighbor;
+                Settings.ImageScaling.IsScalingSetToNearestNeighbor = isNearestNeighbor;
+                _imageSettingsService?.TriggerScalingModeUpdate(isNearestNeighbor);
+                await SaveSettingsAsync().ConfigureAwait(false);
+            }, DebugHelper.LogError(nameof(SettingsViewModel), nameof(SubscriptionSettingsUpdate)))
+            .AddTo(ref _disposables);
+
+        Observable.EveryValueChanged(this, x => x.IsAutoPlayingMotionPhotos.CurrentValue)
+            .SubscribeAwait(async (x, _) => {
+                Settings.UIProperties.AutoPlayMotionPhotos = x;
+                await SaveSettingsAsync().ConfigureAwait(false);
+            }, DebugHelper.LogError(nameof(SettingsViewModel), nameof(SubscriptionSettingsUpdate)))
+            .AddTo(ref _disposables);
+
+
+            
+        // Language
+        Observable.EveryValueChanged(this, x => x.UserLanguage.CurrentValue)
+            .SubscribeAwait(async (x, _) => {
+                if (!string.Equals(Settings.UIProperties.UserLanguage, x, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (_languageService != null)
+                    {
+                        await _languageService.UpdateLanguageAsync(x).ConfigureAwait(false);
+                    }
+                }
+            }, DebugHelper.LogError(nameof(SettingsViewModel), nameof(SubscriptionSettingsUpdate)))
+            .AddTo(ref _disposables);
+    }
+    
+    private readonly record struct NavigationState(bool IsOverview, SettingsCategory Category);
+
+    #region Tab history navigation
+
+    public BindableReactiveProperty<bool> IsBackButtonEnabled { get; } = new();
+    public BindableReactiveProperty<bool> IsForwardButtonEnabled { get; } = new();
+    public BindableReactiveProperty<bool> IsHome { get; } = new();
+
+    public ReactiveCommand GoHomeCommand { get; }
+    public ReactiveCommand GoForwardCommand { get; }
+    public ReactiveCommand GoBackCommand { get; }
+
+    public void RestoreLastTab(int lastTab)
+    {
+        _isNavigatingHistory = true;
+        try
+        {
+            if (lastTab <= 0)
+            {
+                IsOverviewVisible.Value = true;
+            }
+            else
+            {
+                var categoryIndex = lastTab - 1;
+                if (Enum.IsDefined(typeof(SettingsCategory), categoryIndex))
+                {
+                    SelectedCategory.Value = (SettingsCategory)categoryIndex;
+                    IsOverviewVisible.Value = false;
+                }
+                else
+                {
+                    IsOverviewVisible.Value = true;
+                }
+            }
+
+            _currentState = GetCurrentState();
+            _backStack.Clear();
+            _forwardStack.Clear();
+            UpdateNavigationProperties();
+        }
+        finally
+        {
+            _isNavigatingHistory = false;
+        }
+    }
+
+    public int GetLastTabId()
+    {
+        if (IsOverviewVisible.Value)
+        {
+            return 0;
+        }
+
+        return (int)SelectedCategory.Value + 1;
+    }
+
+    private void GoBack()
+    {
+        if (_backStack.Count == 0)
+        {
+            return;
+        }
+
+        var targetState = _backStack.Pop();
+        _forwardStack.Push(GetCurrentState());
+
+        ApplyState(targetState);
+        UpdateNavigationProperties();
+    }
+
+    private void GoForward()
+    {
+        if (_forwardStack.Count == 0)
+        {
+            return;
+        }
+
+        var targetState = _forwardStack.Pop();
+        _backStack.Push(GetCurrentState());
+
+        ApplyState(targetState);
+        UpdateNavigationProperties();
+    }
+
+    private void GoHome()
+    {
+        if (IsOverviewVisible.Value)
+        {
+            return;
+        }
+
+        IsOverviewVisible.Value = true;
+    }
+
+    private void ApplyState(NavigationState state)
+    {
+        _isNavigatingHistory = true;
+        try
+        {
+            if (state.IsOverview)
+            {
+                IsOverviewVisible.Value = true;
+            }
+            else
+            {
+                SelectedCategory.Value = state.Category;
+                IsOverviewVisible.Value = false;
+            }
+
+            _currentState = state;
+        }
+        finally
+        {
+            _isNavigatingHistory = false;
+        }
+    }
+
+    private void OnStateChanged()
+    {
+        if (_isNavigatingHistory)
+        {
+            return;
+        }
+
+        var newState = GetCurrentState();
+        if (newState == _currentState)
+        {
+            return;
+        }
+
+        _backStack.Push(_currentState);
+        _forwardStack.Clear();
+        _currentState = newState;
+
+        UpdateNavigationProperties();
+    }
+
+    private NavigationState GetCurrentState() =>
+        IsOverviewVisible.Value
+            ? new NavigationState(true, default)
+            : new NavigationState(false, SelectedCategory.Value);
+
+    private void UpdateNavigationProperties()
+    {
+        IsBackButtonEnabled.Value = _backStack.Count > 0;
+        IsForwardButtonEnabled.Value = _forwardStack.Count > 0;
+        IsHome.Value = !IsOverviewVisible.Value;
+    }
+
+    #endregion
+}
+
+public enum SettingsCategory
+{
+    General,
+    Appearance,
+    Interface,
+    Image,
+    Navigation,
+    Gallery,
+    Window,
+    Language,
+    Keybindings,
+    FileAssociations
+}
+
+public record SettingsCategoryItem(BindableReactiveProperty<string?> Name, string Icon, SettingsCategory Category);
+
+public record LanguageItem(string Code, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}

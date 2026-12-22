@@ -1,0 +1,88 @@
+﻿namespace PicView.Core.MacOS;
+
+public static class MacOsKeybindings
+{
+    /*
+     *
+     * Alt key will correspond to the Options key on macOS
+     * 
+     */
+    public const string DefaultKeybindings = """
+                                              {
+                                                "Right": "Next",
+                                                "D": "Next",
+                                                "Cmd+Right": "Last",
+                                                "Cmd+Left": "First",
+                                                "Shift+Right": "NextFolder",
+                                                "Shift+D": "NextFolder",
+                                                "Shift+Left": "PrevFolder",
+                                                "Shift+A": "PrevFolder",
+                                                "A": "Prev",
+                                                "Left": "Prev",
+                                                "W": "RotateRight",
+                                                "Up": "RotateRight",
+                                                "S": "RotateLeft",
+                                                "Down": "RotateLeft",
+                                                "Add": "ZoomIn",
+                                                "OemPlus": "ZoomIn",
+                                                "OemMinus": "ZoomOut",
+                                                "Subtract": "ZoomOut",
+                                                "G": "ToggleGallery",
+                                                "F": "Flip",
+                                                "L": "ToggleLooping",
+                                                "C": "Crop",
+                                                "Cmd+I": "ImageInfoWindow",
+                                                "I": "ImageInfoWindow",
+                                                "Cmd+Shift+E": "EffectsWindow",
+                                                "Cmd+Shift+O": "OpenInExplorer",
+                                                "Alt+S": "SettingsWindow",
+                                                "Cmd+,": "SettingsWindow",
+                                                "Ctrl+Cmd+F": "Fullscreen",
+                                                "B": "ChangeBackground",
+                                                "Space": "Center",
+                                                "K": "KeybindingsWindow",
+                                                "Cmd+O": "Open",
+                                                "Alt+E": "OpenWith",
+                                                "Cmd+R": "Reload",
+                                                "Cmd+S": "Save",
+                                                "Shift+Cmd+S": "SaveAs",
+                                                "Cmd+Shift+R": "Rename",
+                                                "Cmd+C": "CopyFile",
+                                                "Alt+Cmd+V": "CopyFilePath",
+                                                "Shift+Cmd+C": "CopyImage",
+                                                "Cmd+V": "Paste",
+                                                "Cmd+P": "Print",
+                                                "Alt+Z": "ToggleInterface",
+                                                "Cmd+Delete": "DeleteFile",
+                                                "Cmd+Shift+Delete": "DeleteFilePermanently",
+                                                "Back": "DeleteFile",
+                                                "Shift+Back": "DeleteFilePermanently",
+                                                "Cmd+N": "NewWindow",
+                                                "J": "ResizeWindow",
+                                                "Alt+Cmd+I": "ResizeWindow",
+                                                "Cmd+T": "NewTab",
+                                                "Cmd+W": "CloseTab",
+                                                "Ctrl+Cmd+Right": "NextArchive",
+                                                "Ctrl+Cmd+Left": "PrevArchive",
+                                                "XButton2": "FileHistoryNext",
+                                                "XButton1": "FileHistoryPrev",
+                                                "Contextual": {
+                                                  "Return": "Confirm",
+                                                  "E": "Confirm",
+                                                  "Space": "PlayPause",
+                                                  "OemPeriod": "NextFrame",
+                                                  "OemComma": "PrevFrame",
+                                                  "Alt+Up": "SpeedUp",
+                                                  "Alt+Down": "SlowDown",
+                                                  "Up": "Up",
+                                                  "W": "Up",
+                                                  "Down": "Down",
+                                                  "S": "Down",
+                                                  "Left": "Left",
+                                                  "A": "Left",
+                                                  "Right": "Right",
+                                                  "D": "Right"
+                                                }
+                                              }
+                                              """;
+}

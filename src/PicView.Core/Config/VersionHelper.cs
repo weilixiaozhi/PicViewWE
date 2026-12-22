@@ -1,0 +1,39 @@
+﻿using System.Reflection;
+using PicView.Core.DebugTools;
+
+namespace PicView.Core.Config;
+
+public static class VersionHelper
+{
+    public static string? GetCurrentVersion()
+    {
+        try
+        {
+            var assembly = Assembly.GetExecutingAssembly();
+            var informationVersion = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion;
+            var plus = informationVersion.IndexOf('+');
+            return plus >= 0 ? informationVersion[..plus] : informationVersion;
+        }
+        catch (Exception e)
+        {
+            DebugHelper.LogDebug(nameof(VersionHelper), nameof(GetCurrentVersion), e);
+            var assembly = Assembly.GetExecutingAssembly();
+            var assemblyVersion = assembly.GetName().Version;
+            return $"{assemblyVersion.Major}.{assemblyVersion.Minor}.{assemblyVersion.Build}.{assemblyVersion.Revision}";
+        }
+    }
+
+    public static Version? GetAssemblyVersion()
+    {
+        try
+        {
+            var assembly = Assembly.GetExecutingAssembly();
+            return assembly.GetName().Version;
+        }
+        catch (Exception ex)
+        {
+            DebugHelper.LogDebug(nameof(VersionHelper), nameof(GetAssemblyVersion), ex);
+            return null;
+        }
+    }
+}

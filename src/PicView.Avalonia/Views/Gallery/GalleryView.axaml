@@ -1,0 +1,292 @@
+<customControls:GalleryAnimationControl
+    Background="{DynamicResource GalleryBackgroundColor}"
+    BorderBrush="{DynamicResource GalleryBorderColor}"
+    x:Class="PicView.Avalonia.Views.Gallery.GalleryView"
+    x:DataType="viewModels:TabViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:customControls="clr-namespace:PicView.Avalonia.CustomControls"
+    xmlns:gallery="clr-namespace:PicView.Avalonia.Views.Gallery"
+    xmlns:gallerySettings="clr-namespace:PicView.Core.Gallery;assembly=PicView.Core"
+    xmlns:viewModels="clr-namespace:PicView.Core.ViewModels;assembly=PicView.Core"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <customControls:GalleryAnimationControl.Styles>
+        <!--  The look of every Gallery Item. NavigateAbleItem overrides its style key, so the item is selected by class  -->
+        <Style Selector="customControls|NavigateAbleItem.galleryItem">
+            <Setter Property="Width" Value="{CompiledBinding ItemWidth, RelativeSource={RelativeSource FindAncestor, AncestorType=customControls:VirtualizingGallery, Tree=Visual}, Mode=OneWay}" />
+            <Setter Property="Height" Value="{CompiledBinding ItemHeight, RelativeSource={RelativeSource FindAncestor, AncestorType=customControls:VirtualizingGallery, Tree=Visual}, Mode=OneWay}" />
+            <Setter Property="Margin" Value="1" />
+            <Setter Property="Padding" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource GalleryItemBackgroundColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource GalleryItemBorderColor}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <!--  Clips the thumbnail to the rounded corners of every item, the docked gallery included  -->
+        <Style Selector="customControls|NavigateAbleItem.galleryItem /template/ Border#border">
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <!--  Masonry and Rows: the panel sizes each item, which is a rounded, borderless tile  -->
+        <Style Selector=":is(gallery|GalleryView).tiles customControls|NavigateAbleItem.galleryItem">
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="gallery:GalleryItem.IsTile" Value="True" />
+        </Style>
+        <!--  Clips the thumbnail to the corners, and keeps the theme's 2 px context-menu border from pushing it inwards  -->
+        <Style Selector=":is(gallery|GalleryView).tiles customControls|NavigateAbleItem.galleryItem /template/ Border#border">
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector=":is(gallery|GalleryView).tiles customControls|NavigateAbleItem.galleryItem:pointerover /template/ Border#border">
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <!--  Grid: rounded corners, which the thumbnail is clipped to  -->
+        <!--  The grid class is set only while expanded; a Grid cell shows its file details at the bottom  -->
+        <Style Selector=":is(gallery|GalleryView).grid customControls|NavigateAbleItem.galleryItem">
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="gallery:GalleryItem.IsGridCell" Value="True" />
+        </Style>
+        <Style Selector=":is(gallery|GalleryView).grid customControls|NavigateAbleItem.galleryItem /template/ Border#border">
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <!--  Expanded: the vertical scroll bar starts below the close button at the top right  -->
+        <Style Selector=":is(customControls|GalleryAnimationControl).expanded customControls|NavigateAbleItemsViewer /template/ customControls|AutoScrollViewer#PART_ScrollViewer /template/ ScrollBar#PART_VerticalScrollBar">
+            <Setter Property="Margin" Value="0,48,0,0" />
+        </Style>
+        <!--  The item's tooltip: above it when docked at the bottom and in Grid  -->
+        <Style Selector="customControls|NavigateAbleItem.galleryItem Panel#TipHost">
+            <Setter Property="ToolTip.Placement" Value="TopEdgeAlignedLeft" />
+            <Setter Property="ToolTip.VerticalOffset" Value="0" />
+        </Style>
+        <!--  Masonry and Rows: no tooltip  -->
+        <Style Selector=":is(customControls|GalleryAnimationControl).tiles customControls|NavigateAbleItem.galleryItem Panel#TipHost">
+            <Setter Property="IsEnabled" Value="False" />
+        </Style>
+        <Style Selector=":is(customControls|GalleryAnimationControl).dockTop customControls|NavigateAbleItem.galleryItem Panel#TipHost">
+            <Setter Property="ToolTip.Placement" Value="Bottom" />
+            <Setter Property="ToolTip.VerticalOffset" Value="0" />
+        </Style>
+        <Style Selector=":is(customControls|GalleryAnimationControl).dockLeft customControls|NavigateAbleItem.galleryItem Panel#TipHost">
+            <Setter Property="ToolTip.Placement" Value="RightEdgeAlignedTop" />
+            <Setter Property="ToolTip.VerticalOffset" Value="-20" />
+        </Style>
+        <Style Selector=":is(customControls|GalleryAnimationControl).dockRight customControls|NavigateAbleItem.galleryItem Panel#TipHost">
+            <Setter Property="ToolTip.Placement" Value="LeftEdgeAlignedTop" />
+            <Setter Property="ToolTip.VerticalOffset" Value="-20" />
+        </Style>
+        <Style Selector="Button#CloseGalleryButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentColor}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+        </Style>
+        <Style Selector="Button#CloseGalleryButton:pointerover Path.closeIcon">
+            <Setter Property="Fill" Value="{DynamicResource SecondaryTextColor}" />
+        </Style>
+    </customControls:GalleryAnimationControl.Styles>
+    <Panel>
+
+        <!--  The Context Menu  -->
+        <Panel.ContextMenu>
+            <ContextMenu>
+                <customControls:StyledMenuItem
+                    Header="{Binding ParentWindowContext.Translation.GalleryDisplayMode.Value, Mode=OneWay}"
+                    IsVisible="{CompiledBinding Gallery.IsGalleryExpanded.Value}"
+                    x:Name="DisplayModeMenuItem">
+                    <MenuItem.Icon>
+                        <Image
+                            Height="12"
+                            Source="{StaticResource GalleryImage}"
+                            Width="12" />
+                    </MenuItem.Icon>
+                    <customControls:StyledMenuItem
+                        Command="{Binding ParentWindowContext.WindowSettings.Gallery.SetExpandedDisplayModeCommand}"
+                        CommandParameter="{x:Static gallerySettings:GalleryDisplayMode.Grid}"
+                        Header="{Binding ParentWindowContext.Translation.Grid.Value, Mode=OneWay}"
+                        IsChecked="{Binding ParentWindowContext.WindowSettings.Gallery.IsExpandedDisplayModeGrid.Value, Mode=OneWay}"
+                        ToggleType="Radio"
+                        x:Name="DisplayModeGridMenuItem" />
+                    <customControls:StyledMenuItem
+                        Command="{Binding ParentWindowContext.WindowSettings.Gallery.SetExpandedDisplayModeCommand}"
+                        CommandParameter="{x:Static gallerySettings:GalleryDisplayMode.Masonry}"
+                        Header="{Binding ParentWindowContext.Translation.Masonry.Value, Mode=OneWay}"
+                        IsChecked="{Binding ParentWindowContext.WindowSettings.Gallery.IsExpandedDisplayModeMasonry.Value, Mode=OneWay}"
+                        ToggleType="Radio"
+                        x:Name="DisplayModeMasonryMenuItem" />
+                    <customControls:StyledMenuItem
+                        Command="{Binding ParentWindowContext.WindowSettings.Gallery.SetExpandedDisplayModeCommand}"
+                        CommandParameter="{x:Static gallerySettings:GalleryDisplayMode.Rows}"
+                        Header="{Binding ParentWindowContext.Translation.Rows.Value, Mode=OneWay}"
+                        IsChecked="{Binding ParentWindowContext.WindowSettings.Gallery.IsExpandedDisplayModeRows.Value, Mode=OneWay}"
+                        ToggleType="Radio"
+                        x:Name="DisplayModeRowsMenuItem" />
+                </customControls:StyledMenuItem>
+                <customControls:StyledMenuItem Header="{Binding ParentWindowContext.Translation.Stretch.Value, Mode=OneWay}" x:Name="ExpandedStretchMenuItem">
+                    <MenuItem.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="Gallery.IsGalleryExpanded.Value" />
+                            <Binding Path="ParentWindowContext.WindowSettings.Gallery.IsExpandedDisplayModeGrid.Value" />
+                        </MultiBinding>
+                    </MenuItem.IsVisible>
+                    <MenuItem.Icon>
+                        <Image Classes="SquareDimensionsImage" />
+                    </MenuItem.Icon>
+                    <customControls:StyledMenuItem
+                        Command="{Binding ParentWindowContext.WindowSettings.Gallery.SetExpandedStretchModeCommand}"
+                        CommandParameter="{x:Static gallerySettings:GalleryStretchMode.Uniform}"
+                        Header="{Binding ParentWindowContext.Translation.Uniform.Value, Mode=OneWay}"
+                        IsChecked="{Binding ParentWindowContext.WindowSettings.Gallery.IsExpandedStretchUniform.Value, Mode=OneWay}"
+                        ToggleType="Radio" />
+                    <customControls:StyledMenuItem
+                        Command="{Binding ParentWindowContext.WindowSettings.Gallery.SetExpandedStretchModeCommand}"
+                        CommandParameter="{x:Static gallerySettings:GalleryStretchMode.UniformToFill}"
+                        Header="{Binding ParentWindowContext.Translation.UniformToFill.Value, Mode=OneWay}"
+                        IsChecked="{Binding ParentWindowContext.WindowSettings.Gallery.IsExpandedStretchUniformToFill.Value, Mode=OneWay}"
+                        ToggleType="Radio" />
+                    <customControls:StyledMenuItem
+                        Command="{Binding ParentWindowContext.WindowSettings.Gallery.SetExpandedStretchModeCommand}"
+                        CommandParameter="{x:Static gallerySettings:GalleryStretchMode.Square}"
+                        Header="{Binding ParentWindowContext.Translation.Square.Value, Mode=OneWay}"
+                        IsChecked="{Binding ParentWindowContext.WindowSettings.Gallery.IsExpandedStretchSquare.Value, Mode=OneWay}"
+                        ToggleType="Radio" />
+                    <customControls:StyledMenuItem
+                        Command="{Binding ParentWindowContext.WindowSettings.Gallery.SetExpandedStretchModeCommand}"
+                        CommandParameter="{x:Static gallerySettings:GalleryStretchMode.FillSquare}"
+                        Header="{Binding ParentWindowContext.Translation.FillSquare.Value, Mode=OneWay}"
+                        IsChecked="{Binding ParentWindowContext.WindowSettings.Gallery.IsExpandedStretchSquareFill.Value, Mode=OneWay}"
+                        ToggleType="Radio" />
+                </customControls:StyledMenuItem>
+                <customControls:StyledMenuItem
+                    Header="{Binding ParentWindowContext.Translation.Stretch.Value, Mode=OneWay}"
+                    IsVisible="{CompiledBinding !Gallery.IsGalleryExpanded.Value}"
+                    x:Name="DockedStretchMenuItem">
+                    <MenuItem.Icon>
+                        <Image Classes="SquareDimensionsImage" />
+                    </MenuItem.Icon>
+                    <customControls:StyledMenuItem
+                        Command="{Binding ParentWindowContext.WindowSettings.Gallery.SetDockedStretchModeCommand}"
+                        CommandParameter="{x:Static gallerySettings:GalleryStretchMode.Uniform}"
+                        Header="{Binding ParentWindowContext.Translation.Uniform.Value, Mode=OneWay}"
+                        IsChecked="{Binding ParentWindowContext.WindowSettings.Gallery.IsDockedStretchUniform.Value, Mode=OneWay}"
+                        ToggleType="Radio" />
+                    <customControls:StyledMenuItem
+                        Command="{Binding ParentWindowContext.WindowSettings.Gallery.SetDockedStretchModeCommand}"
+                        CommandParameter="{x:Static gallerySettings:GalleryStretchMode.UniformToFill}"
+                        Header="{Binding ParentWindowContext.Translation.UniformToFill.Value, Mode=OneWay}"
+                        IsChecked="{Binding ParentWindowContext.WindowSettings.Gallery.IsDockedStretchUniformToFill.Value, Mode=OneWay}"
+                        ToggleType="Radio" />
+                    <customControls:StyledMenuItem
+                        Command="{Binding ParentWindowContext.WindowSettings.Gallery.SetDockedStretchModeCommand}"
+                        CommandParameter="{x:Static gallerySettings:GalleryStretchMode.Square}"
+                        Header="{Binding ParentWindowContext.Translation.Square.Value, Mode=OneWay}"
+                        IsChecked="{Binding ParentWindowContext.WindowSettings.Gallery.IsDockedStretchSquare.Value, Mode=OneWay}"
+                        ToggleType="Radio" />
+                    <customControls:StyledMenuItem
+                        Command="{Binding ParentWindowContext.WindowSettings.Gallery.SetDockedStretchModeCommand}"
+                        CommandParameter="{x:Static gallerySettings:GalleryStretchMode.FillSquare}"
+                        Header="{Binding ParentWindowContext.Translation.FillSquare.Value, Mode=OneWay}"
+                        IsChecked="{Binding ParentWindowContext.WindowSettings.Gallery.IsDockedStretchSquareFill.Value, Mode=OneWay}"
+                        ToggleType="Radio" />
+                </customControls:StyledMenuItem>
+                <customControls:StyledMenuItem Header="{CompiledBinding $parent[Window].((viewModels:MainWindowViewModel)DataContext).Translation.ExpandedGalleryItemSize.Value, Mode=OneWay}" PointerPressed="ShowGalleryItemSizeSlider">
+                    <MenuItem.Icon>
+                        <Image Classes="ScalingImage" />
+                    </MenuItem.Icon>
+                </customControls:StyledMenuItem>
+                <Separator />
+                <customControls:StyledMenuItem Command="{Binding Gallery.ToggleExpandedCommand}" Header="{CompiledBinding ParentWindowContext.Translation.ShowImageGallery.Value, Mode=OneWay}">
+                    <MenuItem.Icon>
+                        <Path
+                            Data="{StaticResource GalleryGeometry}"
+                            Fill="{DynamicResource MainTextColor}"
+                            Height="12"
+                            Stretch="Fill"
+                            Width="12" />
+                    </MenuItem.Icon>
+                </customControls:StyledMenuItem>
+                <customControls:StyledMenuItem
+                    Command="{Binding Gallery.ContractCommand}"
+                    Header="{CompiledBinding ParentWindowContext.Translation.HideDockedGallery.Value,
+                                             Mode=OneWay}"
+                    IsVisible="{CompiledBinding !Gallery.IsGalleryExpanded.Value}">
+                    <MenuItem.Icon>
+                        <Path
+                            Data="{StaticResource CloseGeometry}"
+                            Fill="{DynamicResource MainTextColor}"
+                            Height="12"
+                            Stretch="Fill"
+                            Width="12" />
+                    </MenuItem.Icon>
+                </customControls:StyledMenuItem>
+                <customControls:StyledMenuItem
+                    Command="{Binding Gallery.ContractCommand}"
+                    Header="{CompiledBinding ParentWindowContext.Translation.CloseGallery.Value,
+                                             Mode=OneWay}"
+                    IsVisible="{CompiledBinding Gallery.IsGalleryExpanded.Value}">
+                    <MenuItem.Icon>
+                        <Path
+                            Data="{StaticResource CloseGeometry}"
+                            Fill="{DynamicResource MainTextColor}"
+                            Height="12"
+                            Stretch="Fill"
+                            Width="12" />
+                    </MenuItem.Icon>
+                </customControls:StyledMenuItem>
+            </ContextMenu>
+        </Panel.ContextMenu>
+
+        <!--  Expanded controls  -->
+        <Button
+            Background="{DynamicResource PopUpBackgroundColor}"
+            BorderBrush="{DynamicResource GalleryBorderColor}"
+            BorderThickness="1"
+            Command="{CompiledBinding Gallery.ContractCommand}"
+            CornerRadius="16"
+            Height="32"
+            HorizontalAlignment="Right"
+            IsVisible="{CompiledBinding Gallery.IsGalleryExpanded.Value}"
+            Margin="0,10,10,0"
+            ToolTip.Tip="{CompiledBinding ParentWindowContext.Translation.CloseGallery.Value,
+                                          Mode=OneWay}"
+            VerticalAlignment="Top"
+            Width="32"
+            x:Name="CloseGalleryButton"
+            ZIndex="99">
+            <Path
+                Classes="closeIcon"
+                Data="{StaticResource CloseGeometry}"
+                Fill="{DynamicResource BottomBarForegroundColor}"
+                Height="11"
+                HorizontalAlignment="Center"
+                Stretch="Fill"
+                VerticalAlignment="Center"
+                Width="11" />
+        </Button>
+
+        <!--  The items host  -->
+        <customControls:NavigateAbleItemsViewer
+            CurrentItemIndex="{CompiledBinding NavigationIndex.Value,
+                                               Mode=OneWay}"
+            PartnerItemIndex="{CompiledBinding PartnerIndex.Value,
+                                               Mode=OneWay}"
+            SelectedItemIndex="{CompiledBinding Gallery.SelectedGalleryItemIndex.Value,
+                                                Mode=TwoWay}"
+            x:Name="GalleryItemsControl">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <gallery:GalleryItem />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <customControls:VirtualizingGallery
+                        LineSpacing="{CompiledBinding Gallery.LineSpacing.Value}"
+                        VerticalAlignment="Center"
+                        x:Name="GalleryItemsPanel" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+        </customControls:NavigateAbleItemsViewer>
+
+    </Panel>
+</customControls:GalleryAnimationControl>

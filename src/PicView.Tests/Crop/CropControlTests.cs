@@ -1,0 +1,447 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Threading;
+using PicView.Avalonia.Crop;
+using PicView.Avalonia.ImageTransformations;
+using PicView.Avalonia.Input;
+using PicView.Avalonia.Views.UC;
+using PicView.Core.ImageTransformations;
+using PicView.Core.Localization;
+using PicView.Core.ViewModels;
+using R3;
+using Orientation = PicView.Core.ImageTransformations.Orientation;
+using PicView.Tests.WindowBehavior;
+using static PicView.Tests.UI.TabViewsHarness;
+
+namespace PicView.Tests.Crop;
+
+/// <summary>
+/// The crop view zooms through its own zoom control (ADR-0027): its handles, border and size label keep their size
+/// on screen, the zoom Actions reach it, and holding Space hands the pointer to the pan.
+/// </summary>
+[Collection("Sequential")]
+public class CropControlTests
+{
+    public CropControlTests()
+    {
+        SetDefaults();
+        TranslationManager.Init();
+    }
+
+    [AvaloniaFact]
+    public void ScaleChanged_ToTwo_HalvesTheHandlesAndTheBorder()
+        => WithCrop((_, _, tab, crop) =>
+        {
+            crop.ZoomPanControl.SetScaleImmediate(2);
+
+            AssertScaled(crop.TopLeftButton, 0.5);
+            AssertScaled(crop.BottomRightButton, 0.5);
+            AssertScaled(crop.RightMiddleButton, 0.5);
+            AssertScaled(crop.SizeBorder, 0.5);
+            Assert.Equal(new Thickness(1), crop.MainRectangle.BorderThickness);
+        });
+
+    [AvaloniaFact]
+    public void ScaleChanged_BelowOne_GrowsTheHandles()
+    {
+        WithCrop((_, _, _, crop) =>
+        {
+            crop.ZoomPanControl.SetScaleImmediate(0.5);
+
+            AssertScaled(crop.TopLeftButton, 2);
+            Assert.Equal(new Thickness(4), crop.MainRectangle.BorderThickness);
+        });
+    }
+
+    [AvaloniaFact]
+    public void ScaleChanged_ReportsTheZoomFactorToTheTab()
+        => WithCrop((_, _, tab, crop) =>
+        {
+            crop.ZoomPanControl.SetScaleImmediate(2);
+
+            Assert.Equal(2, tab.Zoom.Factor);
+        });
+
+    [AvaloniaFact]
+    public void ZoomIn_ThroughTheZoomTarget_ZoomsTheCrop()
+        => WithCrop((_, _, _, crop) =>
+        {
+            ((IZoomScrollTarget)crop).ZoomIn();
+
+            Assert.Equal(1.2, crop.ZoomPanControl.Scale);
+        });
+
+    [AvaloniaFact]
+    public void ResetZoom_ActionWhileCropping_ResetsTheCrop()
+        => WithCrop((_, vm, _, crop) =>
+        {
+            crop.ZoomPanControl.SetScaleImmediate(2);
+
+            RotationManager.ResetZoom(vm);
+
+            Assert.Equal(1, crop.ZoomPanControl.Scale);
+        });
+
+    [AvaloniaFact]
+    public void SpaceHeld_TurnsOffTheSelectionsHitTesting()
+        => WithCrop((window, _, _, crop) =>
+        {
+            // The test window has no main view, so a host presents the crop, as the main view does
+            window.Content = new ContentControl { Content = crop };
+            Settle(window);
+            Assert.True(crop.IsLoaded);
+            Assert.True(crop.RootCanvas.IsHitTestVisible);
+
+            window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            Assert.False(crop.RootCanvas.IsHitTestVisible);
+
+            window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            Assert.True(crop.RootCanvas.IsHitTestVisible);
+        });
+
+    [AvaloniaFact]
+    public void UpdateSelectionLayout_AtAFractionOfAViewUnit_DimsAllButTheSelectionInOneShape()
+        => WithCrop((_, vm, tab, crop) =>
+        {
+            // A selection on image pixels lies at fractions of a view unit. Four dimming rectangles side by side
+            // left seams there, and layout rounding moved the border off the pixels it marks
+            vm.ImageWidth.Value = 1000;
+            vm.ImageHeight.Value = 750;
+            tab.Zoom.SetFitScale(0.25);
+            tab.Crop = new CropViewModel(tab.Zoom, 4000, 3000);
+            tab.Crop.SetSelection(100.25, 50.5, 200.25, 100.75);
+
+            crop.UpdateSelectionLayout();
+
+            var dimming = Assert.IsType<GeometryGroup>(crop.Dimming.Data);
+            Assert.Equal(FillRule.EvenOdd, dimming.FillRule);
+            Assert.Equal(2, dimming.Children.Count);
+            Assert.Equal(new Rect(0, 0, 1000, 750), Assert.IsType<RectangleGeometry>(dimming.Children[0]).Rect);
+            Assert.Equal(new Rect(100.25, 50.5, 200.25, 100.75),
+                Assert.IsType<RectangleGeometry>(dimming.Children[1]).Rect);
+            Assert.Equal(100.25, Canvas.GetLeft(crop.MainRectangle));
+            Assert.Equal(50.5, Canvas.GetTop(crop.MainRectangle));
+            Assert.False(crop.RootCanvas.UseLayoutRounding);
+            Assert.False(crop.MainRectangle.UseLayoutRounding);
+        });
+
+    [AvaloniaFact]
+    public void ViewChanged_AwayFromTheSelection_MovesTheSelectionIntoView()
+        => WithLaidOutCrop((tab, crop) =>
+        {
+            tab.Crop!.SetSelection(10, 10, 40, 30);
+            crop.UpdateSelectionLayout();
+
+            // Four times zoom about a point near the bottom right shows 100 by 75 of the image, from 300, 212.5
+            crop.ZoomPanControl.ShowChildAt(4, new Point(350, 250));
+
+            Assert.Equal(new Rect(300, 212.5, 100, 75), crop.VisibleSurfaceRect());
+            Assert.Equal(300, tab.Crop.SelectionX.Value);
+            Assert.Equal(213, tab.Crop.SelectionY.Value);
+            Assert.Equal(40, tab.Crop.SelectionWidth.Value);
+            Assert.Equal(30, tab.Crop.SelectionHeight.Value);
+            Assert.Equal(300, Canvas.GetLeft(crop.MainRectangle));
+        });
+
+    [AvaloniaFact]
+    public void ViewChanged_WithTheSelectionAtTheTopOfAZoomedView_KeepsTheSizeLabelInView()
+        => WithLaidOutCrop((tab, crop) =>
+        {
+            // The view shows 100 by 75 of the image from 300, 212.5, and the selection touches its top
+            tab.Crop!.SetSelection(320, 213, 40, 30);
+
+            crop.ZoomPanControl.ShowChildAt(4, new Point(350, 250));
+
+            // The label is drawn at a quarter of its box, from the box's bottom left
+            var label = crop.SizeBorder.Bounds.Size;
+            var shownTop = Canvas.GetTop(crop.SizeBorder) + label.Height - label.Height / 4;
+            var shownRight = Canvas.GetLeft(crop.SizeBorder) + label.Width / 4;
+            Assert.True(label.Height > 0);
+            Assert.Equal(212.5, shownTop, 6);
+            Assert.True(shownRight <= 400);
+            Assert.True(Canvas.GetLeft(crop.SizeBorder) >= 300);
+        });
+
+    [AvaloniaFact]
+    public void UpdateSelectionLayout_WithAnEdgeOutOfView_HidesThatEdgesHandles()
+        => WithLaidOutCrop((tab, crop) =>
+        {
+            crop.ZoomPanControl.ShowChildAt(4, new Point(350, 250));
+            // Wider than the view shows: its left edge is out of view while its top, bottom and right edges are in.
+            // Set after the zoom, which would cut it to the view
+            tab.Crop!.SetSelection(10, 230, 380, 30);
+            crop.UpdateSelectionLayout();
+
+            Assert.False(crop.LeftMiddleButton.IsVisible);
+            Assert.True(crop.RightMiddleButton.IsVisible);
+            Assert.True(crop.TopRightButton.IsVisible);
+            Assert.False(crop.TopLeftButton.IsVisible);
+            Assert.True(crop.TopMiddleButton.IsVisible);
+            Assert.True(crop.BottomMiddleButton.IsVisible);
+
+            crop.ZoomPanControl.ShowChildAt(1, new Point(200, 150));
+
+            Assert.True(crop.LeftMiddleButton.IsVisible);
+            Assert.True(crop.TopLeftButton.IsVisible);
+        });
+
+    [AvaloniaFact]
+    public void ContextMenuOpened_WithSpaceHeld_ForgetsSpace()
+        => WithLaidOutCrop((tab, crop) =>
+        {
+            // The menu takes the keyboard, so the window may never see Space released
+            var window = (Window)TopLevel.GetTopLevel(crop)!;
+            window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            Assert.True(crop.ZoomPanControl.IsSpaceHeld);
+
+            // The headless window cannot show a popup, so the menu's own event stands in for opening it
+            crop.ContextMenu!.RaiseEvent(new RoutedEventArgs(ContextMenu.OpenedEvent));
+
+            Assert.False(crop.ZoomPanControl.IsSpaceHeld);
+            Assert.True(crop.RootCanvas.IsHitTestVisible);
+        });
+
+    [AvaloniaFact]
+    public void TallImageInAShorterView_ZoomedIn_ReachesItsTopAndBottom()
+        => WithLaidOutCrop((_, crop) =>
+        {
+            // With scrolling on, an image is fitted taller than the view
+            crop.ZoomPanControl.ShowChildAt(2, new Point(200, 0));
+            Assert.Equal(0, crop.VisibleSurfaceRect().Y);
+
+            crop.ZoomPanControl.ShowChildAt(2, new Point(200, 600));
+            Assert.Equal(600, crop.VisibleSurfaceRect().Bottom);
+        }, imageHeight: 600);
+
+    [AvaloniaFact]
+    public void ViewChanged_WithTheSelectionInView_LeavesTheSelection()
+        => WithLaidOutCrop((tab, crop) =>
+        {
+            tab.Crop!.SetSelection(320, 230, 40, 30);
+
+            crop.ZoomPanControl.ShowChildAt(4, new Point(350, 250));
+
+            Assert.Equal(320, tab.Crop.SelectionX.Value);
+            Assert.Equal(230, tab.Crop.SelectionY.Value);
+        });
+
+    [AvaloniaFact]
+    public void ViewChanged_ZoomedInsideTheSelection_CutsTheSelectionToTheView()
+        => WithLaidOutCrop((tab, crop) =>
+        {
+            tab.Crop!.SetSelection(250, 150, 150, 150);
+
+            // Shows 100 by 75 from 300, 212.5, whose whole pixels run from 300, 213 to 400, 287
+            crop.ZoomPanControl.ShowChildAt(4, new Point(350, 250));
+
+            Assert.Equal(new PixelArea(300, 213, 100, 74), tab.Crop.SourceSelection);
+            Assert.Equal(300, Canvas.GetLeft(crop.MainRectangle));
+            Assert.Equal(213, Canvas.GetTop(crop.MainRectangle));
+        });
+
+    [AvaloniaFact]
+    public void ViewChanged_WithASelectionWiderThanTheView_KeepsItsEdgeInView()
+        => WithLaidOutCrop((tab, crop) =>
+        {
+            // Its right edge at 390 is in the view, its left edge at 10 is not
+            tab.Crop!.SetSelection(10, 230, 380, 30);
+
+            crop.ZoomPanControl.ShowChildAt(4, new Point(350, 250));
+
+            Assert.Equal(new PixelArea(300, 230, 90, 30), tab.Crop.SourceSelection);
+            Assert.True(crop.LeftMiddleButton.IsVisible);
+            Assert.True(crop.TopLeftButton.IsVisible);
+        });
+
+    [AvaloniaFact]
+    public void TurnRight_SizesTheSurfaceToTheTurnedImage()
+        => WithLaidOutCrop((window, _, tab, crop) =>
+        {
+            tab.Orientation.TurnRight();
+            Settle(window);
+
+            Assert.Equal(new Size(300, 400), crop.CropSurface.Bounds.Size);
+        });
+
+    [AvaloniaFact]
+    public void HalfTurn_MovesTheDrawnSelection()
+        => WithLaidOutCrop((window, _, tab, crop) =>
+        {
+            tab.Crop!.SetSelection(10, 20, 100, 50);
+            tab.Orientation.TurnTo(2);
+            Settle(window);
+
+            Assert.Equal(290, Canvas.GetLeft(crop.MainRectangle));
+            Assert.Equal(230, Canvas.GetTop(crop.MainRectangle));
+        });
+
+    [AvaloniaFact]
+    public void TurnRight_UnzoomedWithTheSelectionAtTheBottomRight_KeepsTheSameContentSelected()
+        => WithLaidOutCrop((window, vm, tab, crop) =>
+        {
+            // Turned right, the selection lies at 0, 300 of the 300 by 400 image as shown: outside the unturned
+            // surface, and below the 300 a view this high shows until the window fits the turned image
+            tab.Crop!.SetSelection(300, 250, 100, 50);
+            tab.Orientation.TurnRight();
+            // The window's fitter posts its fit of the turned image, here 225 by 300 at three quarters
+            Dispatcher.UIThread.Post(() =>
+            {
+                tab.Zoom.SetFitScale(0.75);
+                vm.ImageWidth.Value = 225;
+                vm.ImageHeight.Value = 300;
+            }, DispatcherPriority.Normal);
+            Settle(window);
+
+            Assert.Equal(new PixelArea(300, 250, 100, 50), tab.Crop.SourceSelection);
+            Assert.Equal(new Size(225, 300), crop.CropSurface.Bounds.Size);
+            Assert.Equal(0, Canvas.GetLeft(crop.MainRectangle));
+            Assert.Equal(225, Canvas.GetTop(crop.MainRectangle));
+        });
+
+    [AvaloniaFact]
+    public void TurnRight_WhileZoomedIn_PullsTheSelectionIntoView()
+        => WithLaidOutCrop((window, _, tab, crop) =>
+        {
+            // In the part the view shows, 100 by 75 from 300, 212.5, so the zoom itself leaves it
+            tab.Crop!.SetSelection(320, 230, 40, 30);
+            crop.ZoomPanControl.ShowChildAt(4, new Point(350, 250));
+            Assert.Equal(new PixelArea(320, 230, 40, 30), tab.Crop.SourceSelection);
+
+            tab.Orientation.TurnRight();
+            Settle(window);
+
+            // Turned right the same pixels lie at 40, 320 of the image as shown, out of what the view now shows
+            var turned = new Rect(40, 320, 30, 40);
+            var visible = crop.VisibleSurfaceRect();
+            Assert.False(visible.Contains(turned.TopLeft) && visible.Contains(turned.BottomRight),
+                $"{turned} {visible}");
+
+            var selection = new Rect(tab.Crop.SelectionX.Value, tab.Crop.SelectionY.Value,
+                tab.Crop.SelectionWidth.Value, tab.Crop.SelectionHeight.Value);
+            var bounds = crop.SelectionBounds();
+            Assert.True(bounds.Contains(selection.TopLeft) && bounds.Contains(selection.BottomRight),
+                $"{selection} {bounds}");
+            Assert.Equal(new Size(30, 40), selection.Size);
+        });
+
+    [AvaloniaFact]
+    public void Reloaded_AfterBeingDetached_StillFollowsATurn()
+        => WithLaidOutCrop((window, _, tab, crop) =>
+        {
+            tab.Crop!.SetSelection(10, 20, 100, 50);
+            // As when another tab is shown during the crop and this one again after
+            var host = (ContentControl)window.Content!;
+            window.Content = null;
+            Settle(window);
+            Assert.False(crop.IsLoaded);
+            window.Content = host;
+            Settle(window);
+            Assert.True(crop.IsLoaded);
+
+            tab.Orientation.TurnTo(2);
+            Settle(window);
+
+            Assert.Equal(290, Canvas.GetLeft(crop.MainRectangle));
+            Assert.Equal(230, Canvas.GetTop(crop.MainRectangle));
+        });
+
+    [AvaloniaFact]
+    public void CloseCropControl_StopsTheClosedCropFollowingTheTab()
+        => WithLaidOutCrop((window, _, tab, _) =>
+        {
+            var service = new CropService(tab, window);
+            var closed = tab.Crop!;
+            var turned = 0;
+            using var subscription = closed.Turned.Subscribe(_ => turned++);
+
+            service.CloseCropControl();
+            Settle(window);
+            tab.Orientation.TurnRight();
+            Settle(window);
+
+            Assert.Null(tab.Crop);
+            Assert.Equal(0, turned);
+            Assert.Equal(Orientation.Upright, closed.Orientation);
+            // A binding still holding the closed crop reads its last values without throwing
+            Assert.Equal(400, closed.ShownWidth.Value);
+            Assert.True(closed.SelectionWidth.Value > 0);
+        });
+
+    [AvaloniaFact]
+    public void CloseCropCommand_ThroughTheService_ClosesAndStopsTheCropFollowingTheTab()
+        => WithLaidOutCrop((window, _, tab, _) =>
+        {
+            // Wired as the service wires a crop it opens: the close runs inside the crop's own command
+            var service = new CropService(tab, window);
+            var closed = tab.Crop!;
+            using var wiring = closed.CloseCropCommand.Subscribe(_ => service.CloseCropControl());
+
+            closed.CloseCropCommand.Execute(Unit.Default);
+            Settle(window);
+            tab.Orientation.TurnRight();
+            Settle(window);
+
+            Assert.Null(tab.Crop);
+            Assert.Equal(Orientation.Upright, closed.Orientation);
+        });
+
+    [AvaloniaFact]
+    public void RotationManagerRotateRight_WithACropShown_TurnsTheTab()
+        => WithLaidOutCrop((window, vm, tab, _) =>
+        {
+            RotationManager.RotateRight(vm, window);
+
+            Assert.Equal(1, tab.Orientation.Current.CurrentValue.QuarterTurns);
+        });
+
+    [AvaloniaFact]
+    public void RotationManagerFlip_WithACropShown_FlipsTheTab()
+        => WithLaidOutCrop((_, vm, tab, _) =>
+        {
+            RotationManager.Flip(vm);
+
+            Assert.True(tab.Orientation.Current.CurrentValue.IsFlipped);
+        });
+
+    private static void WithLaidOutCrop(Action<TabViewModel, CropControl> test, double imageHeight = 300)
+        => WithLaidOutCrop((_, _, tab, crop) => test(tab, crop), imageHeight);
+
+    // A crop of a 400 by 300 image shown at its pixel size in a view of the same size, hosted and laid out
+    private static void WithLaidOutCrop(
+        Action<TestMainWindow, MainWindowViewModel, TabViewModel, CropControl> test, double imageHeight = 300)
+        => WithWindow((window, vm, tab) =>
+        {
+            vm.ImageWidth.Value = 400;
+            vm.ImageHeight.Value = imageHeight;
+            vm.ScrollViewerWidth.Value = 400;
+            vm.ScrollViewerHeight.Value = 300;
+            tab.Display(BitmapModel("a.jpg"));
+            tab.Zoom.SetFitScale(1);
+            tab.Crop = new CropViewModel(tab.Zoom, 400, (uint)imageHeight, tab.Orientation);
+            var crop = Assert.IsType<CropControl>(ViewOf(tab));
+            window.Content = new ContentControl { Content = crop };
+            Settle(window);
+            Assert.True(crop.IsLoaded);
+            test(window, vm, tab, crop);
+        });
+
+    private static void AssertScaled(Control element, double expected)
+    {
+        var transform = Assert.IsType<ScaleTransform>(element.RenderTransform);
+        Assert.Equal(expected, transform.ScaleX);
+        Assert.Equal(expected, transform.ScaleY);
+    }
+
+    // A tab that shows a bitmap and has a crop open, so its view is the crop control
+    private static void WithCrop(Action<TestMainWindow, MainWindowViewModel, TabViewModel, CropControl> test)
+        => WithWindow((window, vm, tab) =>
+        {
+            tab.Display(BitmapModel("a.jpg"));
+            tab.Crop = new CropViewModel(tab.Zoom, 2, 2);
+            test(window, vm, tab, Assert.IsType<CropControl>(ViewOf(tab)));
+        });
+}

@@ -1,0 +1,32 @@
+﻿<UserControl
+    x:Class="PicView.Avalonia.Views.UC.Buttons.ClickArrowLeft"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:viewModels="clr-namespace:PicView.Core.ViewModels;assembly=PicView.Core"
+    Width="100"
+    Height="200"
+    x:DataType="viewModels:TabViewModel"
+    Focusable="False">
+    <RepeatButton
+        x:Name="PolyButton"
+        Width="36"
+        Height="44"
+        HorizontalAlignment="Left"
+        Background="Transparent"
+        BorderThickness="0"
+        Command="{CompiledBinding Prev}"
+        CornerRadius="0"
+        IsEnabled="{CompiledBinding CanNavigateBackwards.Value,
+                                    FallbackValue=False}">
+        <Polygon
+            x:Name="ArrowPolygon"
+            Width="14"
+            Height="22"
+            Margin="0,3,3,0"
+            Fill="{DynamicResource MainTextColor}"
+            Opacity="0.55"
+            Points="352,128.4 319.7,96 160,256 160,256 160,256 319.7,416 352,383.6 224.7,256"
+            RenderTransformOrigin="0.5,0.5"
+            Stretch="Uniform" />
+    </RepeatButton>
+</UserControl>

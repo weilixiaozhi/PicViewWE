@@ -1,0 +1,127 @@
+﻿<ResourceDictionary
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:customControls="clr-namespace:PicView.Avalonia.CustomControls"
+    x:ClassModifier="internal">
+    <ControlTheme x:Key="{x:Type CalendarItem}" TargetType="CalendarItem">
+        <Setter Property="CornerRadius" Value="1" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Panel>
+                    <Border
+                        Margin="0,2,0,2"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}">
+
+
+                        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,*">
+
+                            <Grid.Styles>
+                                <Style Selector="Button.CalendarHeader:pressed  /template/ ContentPresenter">
+                                    <Setter Property="Background" Value="Transparent" />
+                                </Style>
+
+                                <Style Selector="Button.CalendarNavigation">
+                                    <Setter Property="Height" Value="20" />
+                                    <Setter Property="Width" Value="28" />
+                                </Style>
+                                <Style Selector="Button.CalendarNavigation &gt; Path">
+                                    <Setter Property="Fill" Value="{DynamicResource MainTextColor}" />
+                                </Style>
+                                <Style Selector="Button.CalendarNavigation:pointerover &gt; Path">
+                                    <Setter Property="Fill" Value="{DynamicResource AccentColor}" />
+                                </Style>
+
+                                <Style Selector="Button#HeaderButton:pointerover">
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
+                                </Style>
+                            </Grid.Styles>
+
+                            <Rectangle
+                                Grid.ColumnSpan="3"
+                                Height="35"
+                                VerticalAlignment="Top"
+                                Fill="{TemplateBinding HeaderBackground}"
+                                Stretch="Fill" />
+
+                            <customControls:IconButton
+                                Name="PART_PreviousButton"
+                                Grid.Row="0"
+                                Grid.Column="0"
+                                Width="30"
+                                HorizontalAlignment="Left"
+                                Background="Transparent"
+                                Classes="CalendarHeader CalendarNavigation MenuItemHover"
+                                Icon="{StaticResource PrevImage}"
+                                IconHeight="12"
+                                IconWidth="12"
+                                IsVisible="False" />
+
+                            <Button
+                                Name="PART_HeaderButton"
+                                Grid.Row="0"
+                                Grid.Column="1"
+                                HorizontalContentAlignment="Center"
+                                VerticalContentAlignment="Center"
+                                Background="Transparent"
+                                Classes="CalendarHeader MenuItemHover"
+                                FontFamily="/Assets/Fonts/Roboto-Medium.ttf#Roboto"
+                                FontSize="14"
+                                Foreground="{DynamicResource MainTextColor}" />
+
+                            <customControls:IconButton
+                                Name="PART_NextButton"
+                                Grid.Row="0"
+                                Grid.Column="2"
+                                Width="30"
+                                HorizontalAlignment="Right"
+                                Background="Transparent"
+                                Classes="CalendarHeader CalendarNavigation MenuItemHover"
+                                Icon="{StaticResource NextImage}"
+                                IconHeight="12"
+                                IconWidth="12"
+                                IsVisible="False" />
+
+                            <Grid
+                                Name="PART_MonthView"
+                                Grid.Row="1"
+                                Grid.Column="0"
+                                Grid.ColumnSpan="3"
+                                Margin="10"
+                                ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                                IsVisible="False"
+                                RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" />
+
+                            <Grid
+                                Name="PART_YearView"
+                                Grid.Row="1"
+                                Grid.Column="0"
+                                Grid.ColumnSpan="3"
+                                Margin="10"
+                                ColumnDefinitions="Auto,Auto,Auto,Auto"
+                                IsVisible="False"
+                                RowDefinitions="Auto,Auto,Auto" />
+                        </Grid>
+                    </Border>
+
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+
+        <Setter Property="DayTitleTemplate">
+            <Template x:DataType="x:String">
+                <TextBlock
+                    Margin="0,4,0,4"
+                    Padding="6"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Classes="txt"
+                    Text="{Binding}" />
+            </Template>
+        </Setter>
+
+    </ControlTheme>
+</ResourceDictionary>

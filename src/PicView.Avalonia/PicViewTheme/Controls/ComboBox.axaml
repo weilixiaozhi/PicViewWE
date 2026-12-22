@@ -1,0 +1,145 @@
+<ResourceDictionary
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:customControls="clr-namespace:PicView.Avalonia.CustomControls"
+    x:ClassModifier="internal">
+    <ControlTheme x:Key="{x:Type ComboBox}" TargetType="ComboBox">
+        <Setter Property="Background" Value="{DynamicResource ComboBoxDropDownBackgroundColor}" />
+        <Setter Property="Foreground" Value="{DynamicResource MainTextColor}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ToolWindowButtonBorderColor}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="MinHeight" Value="20" />
+        <Setter Property="PlaceholderForeground" Value="{DynamicResource MainTextColorFaded}" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="KeyboardNavigation.TabNavigation" Value="Continue" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <DockPanel Name="Container" LastChildFill="true">
+                    <Border
+                        Name="LeftBorder"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="1,0,0,0"
+                        DockPanel.Dock="Left" />
+                    <Border
+                        Name="TopBorder"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="0,1,0,0"
+                        DockPanel.Dock="Top" />
+                    <Border
+                        Name="RightBorder"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="0,0,1,0"
+                        DockPanel.Dock="Right" />
+                    <Border
+                        Name="BottomBorder"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="0,0,0,1"
+                        DockPanel.Dock="Bottom" />
+                    <Panel Background="{TemplateBinding Background}">
+                        <TextBlock
+                            Name="PlaceholderTextBlock"
+                            Margin="{TemplateBinding Padding}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                            Foreground="{TemplateBinding PlaceholderForeground}"
+                            IsVisible="{TemplateBinding SelectionBoxItem,
+                                                        Converter={x:Static ObjectConverters.IsNull}}"
+                            Text="{TemplateBinding PlaceholderText}" />
+                        <RadioButton
+                            Name="toggle"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            ClickMode="Press"
+                            Focusable="False"
+                            IsChecked="{TemplateBinding IsDropDownOpen,
+                                                        Mode=TwoWay}"
+                            Theme="{StaticResource NoneTemplate}">
+                            <Panel>
+                                <ContentControl
+                                    Width="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}"
+                                    Margin="{TemplateBinding Padding}"
+                                    HorizontalAlignment="Left"
+                                    Content="{TemplateBinding SelectionBoxItem}"
+                                    ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" />
+                                <Path
+                                    Width="17"
+                                    Height="17"
+                                    Margin="0,0,5,0"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Data="{StaticResource FilledArrowDownGeometry}"
+                                    Fill="{TemplateBinding Foreground}"
+                                    Stretch="Fill" />
+                            </Panel>
+                        </RadioButton>
+
+                        <Popup
+                            Name="PART_Popup"
+                            MinWidth="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}"
+                            MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                            IsLightDismissEnabled="True"
+                            IsOpen="{TemplateBinding IsDropDownOpen,
+                                                     Mode=TwoWay}"
+                            PlacementTarget="{TemplateBinding}">
+                            <Border
+                                Background="{DynamicResource ComboBoxDropDownBackgroundColor}"
+                                BorderBrush="{DynamicResource ComboBoxDropDownBorderColor}"
+                                BorderThickness="1,0,1,1">
+                                <customControls:AutoScrollViewer
+                                    HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                    IsDeferredScrollingEnabled="{TemplateBinding (ScrollViewer.IsDeferredScrollingEnabled)}"
+                                    VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
+                                    <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                                </customControls:AutoScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Panel>
+                </DockPanel>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^:pointerover /template/ Border#LeftBorder">
+            <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxDropDownBorderColor}" />
+        </Style>
+        <Style Selector="^:pointerover /template/ Border#TopBorder">
+            <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxDropDownBorderColor}" />
+        </Style>
+        <Style Selector="^:pointerover /template/ Border#RightBorder">
+            <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxDropDownBorderColor}" />
+        </Style>
+        <Style Selector="^:pointerover /template/ Border#BottomBorder">
+            <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxDropDownBorderColor}" />
+        </Style>
+
+        <Style Selector="^:focus /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SecondaryAccentColor}" />
+        </Style>
+        <Style Selector="^:focus:not(:selected) /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SecondaryAccentColor}" />
+        </Style>
+        <Style Selector="^:selected:focus /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentColor}" />
+        </Style>
+
+        <Style Selector="^:dropdownopen /template/ Border#LeftBorder">
+            <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxDropDownBorderColor}" />
+        </Style>
+        <Style Selector="^:dropdownopen /template/ Border#TopBorder">
+            <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxDropDownBorderColor}" />
+        </Style>
+        <Style Selector="^:dropdownopen /template/ Border#RightBorder">
+            <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxDropDownBorderColor}" />
+        </Style>
+        <Style Selector="^:dropdownopen /template/ Border#BottomBorder">
+            <Setter Property="BorderBrush" Value="{DynamicResource ComboBoxDropDownBorderColor}" />
+            <Setter Property="Opacity" Value=".4" />
+        </Style>
+
+        <Style Selector="^:disabled /template/ DockPanel#Container">
+            <Setter Property="Opacity" Value="{StaticResource ThemeDisabledOpacity}" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

@@ -1,0 +1,31 @@
+using PicView.Core.Localization;
+using PicView.Core.ViewModels;
+
+namespace PicView.Avalonia.SettingsManagement;
+
+public static class LanguageUpdater
+{
+    public static void UpdateLanguage(TranslationViewModel translationViewModel, bool settingsExists)
+    {
+        if (settingsExists)
+        {
+            TranslationManager.LoadLanguage(Settings.UIProperties.UserLanguage ?? "en");
+        }
+        else
+        {
+            TranslationManager.DetermineAndLoadLanguage();
+        }
+        
+        translationViewModel.UpdateLanguage();
+    }
+
+    public static async Task UpdateLanguageAsync(TranslationViewModel translationViewModel, bool settingsExists)
+    {
+        await Task.Run(() =>
+        {
+#pragma warning disable MA0042
+            UpdateLanguage(translationViewModel, settingsExists);
+#pragma warning restore MA0042
+        }).ConfigureAwait(false);
+    }
+}

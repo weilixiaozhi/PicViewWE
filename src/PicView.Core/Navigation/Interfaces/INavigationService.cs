@@ -1,0 +1,36 @@
+﻿using PicView.Core.ViewModels;
+
+namespace PicView.Core.Navigation.Interfaces;
+
+public interface INavigationService
+{
+    ValueTask NavigateByIncrementsAsync(TabViewModel tab, SkipAmount skipAmount, bool forwards, CancellationTokenSource ct);
+
+    /// <summary>
+    /// Navigates to the next folder relative to the current image's directory.
+    /// If <see cref="PicView.Core.Config.Sorting.IncludeSubDirectories"/> is true, it explores subdirectories first.
+    /// </summary>
+    ValueTask NavigateToNextFolderAsync(TabViewModel tab, CancellationTokenSource ct);
+
+    /// <summary>
+    /// Navigates to the previous folder relative to the current image's directory.
+    /// If <see cref="PicView.Core.Config.Sorting.IncludeSubDirectories"/> is true, it explores subdirectories in reverse order.
+    /// </summary>
+    ValueTask NavigateToPreviousFolderAsync(TabViewModel tab, CancellationTokenSource ct);
+
+    /// <summary>
+    /// Navigates to the next archive file relative to the current image's directory.
+    /// An archive is identified using <see cref="PicView.Core.FileHandling.SupportedFiles"/>'s <c>IsArchive</c> check.
+    /// If <see cref="PicView.Core.Config.Sorting.IncludeSubDirectories"/> is true, subdirectories are explored first.
+    /// </summary>
+    ValueTask NavigateToNextArchiveAsync(TabViewModel tab, CancellationTokenSource ct);
+
+    /// <summary>
+    /// Navigates to the previous archive file relative to the current image's directory.
+    /// An archive is identified using <see cref="PicView.Core.FileHandling.SupportedFiles"/>'s <c>IsArchive</c> check.
+    /// If <see cref="PicView.Core.Config.Sorting.IncludeSubDirectories"/> is true, subdirectories are explored in reverse order.
+    /// </summary>
+    ValueTask NavigateToPreviousArchiveAsync(TabViewModel tab, CancellationTokenSource ct);
+
+
+}

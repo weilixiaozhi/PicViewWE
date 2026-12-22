@@ -1,0 +1,72 @@
+<UserControl
+    x:Class="PicView.Avalonia.Views.Config.InterfaceConfigurationView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:keybindings="using:PicView.Core.Keybindings"
+    xmlns:customControls="clr-namespace:PicView.Avalonia.CustomControls"
+    xmlns:ui="clr-namespace:PicView.Avalonia.UI"
+    xmlns:viewModels="clr-namespace:PicView.Core.ViewModels;assembly=PicView.Core"
+    x:DataType="viewModels:CoreViewModel">
+
+    <StackPanel HorizontalAlignment="Center" Orientation="Vertical">
+
+        <StackPanel Classes="searchHeader">
+            <Image
+                Width="18"
+                Height="18"
+                Source="{StaticResource ColumnsSettingsImage}" />
+            <TextBlock
+                Margin="0,20,0,20"
+                Classes="txt bold"
+                Text="{CompiledBinding Translation.InterfaceConfiguration.Value,
+                                       Mode=OneWay}" />
+        </StackPanel>
+
+        <Border ui:SearchProperties.Key="BottomToolbar" Classes="searchBorder">
+            <customControls:TextToggleButton
+                x:Name="ShowBottomToolbarButton"
+                Classes="MenuItemHover settingsToggleButton"
+                Command="{Binding MainWindows.ActiveWindow.Value.RunActionCommand}" CommandParameter="{x:Static keybindings:Actions.ToggleBottomToolbar}"
+                IsChecked="{CompiledBinding MainWindows.ActiveWindow.Value.WindowSettings.ShowBottomBar.Value,
+                                            Mode=OneWay}"
+                Text="{CompiledBinding Translation.ShowBottomToolbar.Value,
+                                       Mode=OneWay}" />
+        </Border>
+
+        <Border ui:SearchProperties.Key="ShowInterface" Classes="searchBorder">
+            <customControls:TextToggleButton
+                x:Name="ShowInterfaceToggleButton"
+                Classes="MenuItemHover settingsToggleButton"
+                Command="{CompiledBinding MainWindows.ActiveWindow.Value.RunActionCommand}" CommandParameter="{x:Static keybindings:Actions.ToggleInterface}"
+                IsChecked="{CompiledBinding MainWindows.ActiveWindow.Value.WindowSettings.ShowInterface.Value,
+                                            Mode=OneWay}"
+                Text="{CompiledBinding Translation.ShowUI.Value,
+                                       Mode=OneWay}" />
+        </Border>
+
+        <!--  Hover-revealed buttons  -->
+        <Border ui:SearchProperties.Key="FadeInButtons" Classes="searchBorder">
+            <customControls:TextToggleButton
+                x:Name="ToggleFadeUIButton"
+                Classes="MenuItemHover settingsToggleButton"
+                Command="{CompiledBinding SettingsViewModel.ToggleFadeButtonsCommand}"
+                IsChecked="{CompiledBinding GlobalSettings.ShowFadeButtons.Value,
+                                            Mode=OneWay}"
+                Text="{CompiledBinding Translation.ShowFadeInButtonsOnHover.Value,
+                                       Mode=OneWay}" />
+        </Border>
+
+        <!--  Hover navigation bar  -->
+        <Border ui:SearchProperties.Key="HoverNavigationBar" Classes="searchBorder">
+            <customControls:TextToggleButton
+                x:Name="ToggleHoverButton"
+                Classes="MenuItemHover settingsToggleButton"
+                Command="{CompiledBinding MainWindows.ActiveWindow.Value.RunActionCommand}" CommandParameter="{x:Static keybindings:Actions.ToggleHoverBar}"
+                IsChecked="{CompiledBinding MainWindows.ActiveWindow.Value.WindowSettings.ShowHoverBar.Value,
+                                            Mode=OneWay}"
+                Text="{CompiledBinding Translation.ShowHoverNavigationBar.Value,
+                                       Mode=OneWay}" />
+        </Border>
+
+    </StackPanel>
+</UserControl>

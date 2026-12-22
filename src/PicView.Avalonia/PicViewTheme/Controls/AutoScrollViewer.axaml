@@ -1,0 +1,248 @@
+<ResourceDictionary
+    x:ClassModifier="internal"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:customControls="clr-namespace:PicView.Avalonia.CustomControls"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ControlTheme TargetType="customControls:AutoScrollViewer" x:Key="{x:Type customControls:AutoScrollViewer}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="*,Auto">
+                    <ScrollContentPresenter
+                        Background="{TemplateBinding Background}"
+                        HorizontalSnapPointsAlignment="{TemplateBinding HorizontalSnapPointsAlignment}"
+                        HorizontalSnapPointsType="{TemplateBinding HorizontalSnapPointsType}"
+                        Name="PART_ContentPresenter"
+                        Padding="{TemplateBinding Padding}"
+                        ScrollViewer.IsScrollInertiaEnabled="{TemplateBinding IsScrollInertiaEnabled}"
+                        VerticalSnapPointsAlignment="{TemplateBinding VerticalSnapPointsAlignment}"
+                        VerticalSnapPointsType="{TemplateBinding VerticalSnapPointsType}">
+                        <ScrollContentPresenter.GestureRecognizers>
+                            <ScrollGestureRecognizer
+                                CanHorizontallyScroll="{Binding CanHorizontallyScroll, ElementName=PART_ContentPresenter}"
+                                CanVerticallyScroll="{Binding CanVerticallyScroll, ElementName=PART_ContentPresenter}"
+                                IsScrollInertiaEnabled="{Binding (ScrollViewer.IsScrollInertiaEnabled), ElementName=PART_ContentPresenter}" />
+                        </ScrollContentPresenter.GestureRecognizers>
+                    </ScrollContentPresenter>
+                    <ScrollBar
+                        Grid.Column="0"
+                        Grid.Row="1"
+                        Name="PART_HorizontalScrollBar"
+                        Orientation="Horizontal" />
+                    <ScrollBar
+                        Grid.Column="1"
+                        Grid.Row="0"
+                        Name="PART_VerticalScrollBar"
+                        Orientation="Vertical" />
+                    <Canvas Grid.Column="0" Grid.Row="0">
+                        <customControls:AutoScrollSign
+                            HorizontalAlignment="Center"
+                            IsVisible="False"
+                            Name="PART_AutoScrollSign"
+                            VerticalAlignment="Center" />
+                    </Canvas>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+
+    </ControlTheme>
+
+    <ControlTheme TargetType="customControls:AutoScrollViewer" x:Key="Inline">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Panel>
+                    <ScrollContentPresenter
+                        Background="Transparent"
+                        HorizontalSnapPointsAlignment="{TemplateBinding HorizontalSnapPointsAlignment}"
+                        HorizontalSnapPointsType="{TemplateBinding HorizontalSnapPointsType}"
+                        Name="PART_ContentPresenter"
+                        Padding="{TemplateBinding Padding}"
+                        ScrollViewer.IsScrollInertiaEnabled="{TemplateBinding IsScrollInertiaEnabled}"
+                        VerticalSnapPointsAlignment="{TemplateBinding VerticalSnapPointsAlignment}"
+                        VerticalSnapPointsType="{TemplateBinding VerticalSnapPointsType}">
+                        <ScrollContentPresenter.GestureRecognizers>
+                            <ScrollGestureRecognizer
+                                CanHorizontallyScroll="{Binding CanHorizontallyScroll, ElementName=PART_ContentPresenter}"
+                                CanVerticallyScroll="{Binding CanVerticallyScroll, ElementName=PART_ContentPresenter}"
+                                IsScrollInertiaEnabled="{Binding (ScrollViewer.IsScrollInertiaEnabled), ElementName=PART_ContentPresenter}" />
+                        </ScrollContentPresenter.GestureRecognizers>
+                    </ScrollContentPresenter>
+                    <ScrollBar
+                        Name="PART_HorizontalScrollBar"
+                        Orientation="Horizontal"
+                        Theme="{StaticResource Floating}" />
+                    <ScrollBar
+                        HorizontalAlignment="Right"
+                        Name="PART_VerticalScrollBar"
+                        Orientation="Vertical"
+                        Theme="{StaticResource Floating}" />
+                    <Canvas>
+                        <customControls:AutoScrollSign
+                            HorizontalAlignment="Center"
+                            IsVisible="False"
+                            Name="PART_AutoScrollSign"
+                            VerticalAlignment="Center" />
+                    </Canvas>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <ControlTheme TargetType="customControls:AutoScrollViewer" x:Key="MenuScrollerOverlay">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Panel>
+                    <ScrollContentPresenter
+                        Background="Transparent"
+                        HorizontalSnapPointsAlignment="{TemplateBinding HorizontalSnapPointsAlignment}"
+                        HorizontalSnapPointsType="{TemplateBinding HorizontalSnapPointsType}"
+                        Name="PART_ContentPresenter"
+                        Padding="{TemplateBinding Padding}"
+                        ScrollViewer.IsScrollInertiaEnabled="{TemplateBinding IsScrollInertiaEnabled}"
+                        VerticalSnapPointsAlignment="{TemplateBinding VerticalSnapPointsAlignment}"
+                        VerticalSnapPointsType="{TemplateBinding VerticalSnapPointsType}">
+                        <ScrollContentPresenter.GestureRecognizers>
+                            <ScrollGestureRecognizer
+                                CanHorizontallyScroll="{Binding CanHorizontallyScroll, ElementName=PART_ContentPresenter}"
+                                CanVerticallyScroll="{Binding CanVerticallyScroll, ElementName=PART_ContentPresenter}"
+                                IsScrollInertiaEnabled="{Binding (ScrollViewer.IsScrollInertiaEnabled), ElementName=PART_ContentPresenter}" />
+                        </ScrollContentPresenter.GestureRecognizers>
+                    </ScrollContentPresenter>
+
+                    <customControls:IconButton
+                        Command="{Binding PageUp, RelativeSource={RelativeSource TemplatedParent}}"
+                        Cursor="Hand"
+                        Data="{StaticResource FilledArrowUpGeometry}"
+                        Foreground="{TemplateBinding Foreground}"
+                        Height="30"
+                        HorizontalContentAlignment="Center"
+                        IconHeight="16"
+                        IconWidth="16"
+                        IsVisible="{Binding CanScrollUp, RelativeSource={RelativeSource TemplatedParent}}"
+                        VerticalAlignment="Top"
+                        VerticalContentAlignment="Center">
+                        <customControls:IconButton.Background>
+                            <LinearGradientBrush EndPoint="50%,100%" Opacity=".7" StartPoint="50%,0%">
+                                <GradientStop Color="#EE161616" Offset="0" />
+                                <GradientStop Color="#9B161616" Offset="1" />
+                            </LinearGradientBrush>
+                        </customControls:IconButton.Background>
+
+                    </customControls:IconButton>
+
+                    <customControls:IconButton
+                        Command="{Binding PageDown, RelativeSource={RelativeSource TemplatedParent}}"
+                        Cursor="Hand"
+                        Data="{StaticResource FilledArrowDownGeometry}"
+                        Foreground="{TemplateBinding Foreground}"
+                        Height="30"
+                        HorizontalContentAlignment="Center"
+                        IconHeight="16"
+                        IconWidth="16"
+                        IsVisible="{Binding CanScrollDown, RelativeSource={RelativeSource TemplatedParent}}"
+                        VerticalAlignment="Bottom"
+                        VerticalContentAlignment="Center">
+                        <customControls:IconButton.Background>
+                            <LinearGradientBrush EndPoint="50%,100%" Opacity=".7" StartPoint="50%,0%">
+                                <GradientStop Color="#EE161616" Offset="0" />
+                                <GradientStop Color="#9B161616" Offset="1" />
+                            </LinearGradientBrush>
+                        </customControls:IconButton.Background>
+                    </customControls:IconButton>
+
+                    <ScrollBar
+                        Name="PART_HorizontalScrollBar"
+                        Orientation="Horizontal"
+                        Theme="{StaticResource FloatingSlim}" />
+                    <ScrollBar
+                        HorizontalAlignment="Right"
+                        Name="PART_VerticalScrollBar"
+                        Orientation="Vertical"
+                        Theme="{StaticResource FloatingSlim}"
+                        Visibility="Hidden" />
+
+                    <Canvas>
+                        <customControls:AutoScrollSign
+                            HorizontalAlignment="Center"
+                            IsVisible="False"
+                            Name="PART_AutoScrollSign"
+                            VerticalAlignment="Center" />
+                    </Canvas>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <ControlTheme TargetType="customControls:AutoScrollViewer" x:Key="ClickableMenuScrollButtons">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <DockPanel>
+
+                    <customControls:IconButton
+                        Background="{DynamicResource PopUpBackgroundColor}"
+                        BorderBrush="{DynamicResource PopUpMainBorderColor}"
+                        BorderThickness="1,0,0,0"
+                        Command="{Binding PageRight, RelativeSource={RelativeSource TemplatedParent}}"
+                        Cursor="Hand"
+                        Data="{StaticResource FilledChevronRightGeometry}"
+                        DockPanel.Dock="Right"
+                        Foreground="{TemplateBinding Foreground}"
+                        HorizontalContentAlignment="Center"
+                        IconHeight="16"
+                        IconWidth="16"
+                        IsVisible="{Binding CanScrollRight, RelativeSource={RelativeSource TemplatedParent}}"
+                        VerticalContentAlignment="Center"
+                        Width="35" />
+
+                    <customControls:IconButton
+                        Background="{DynamicResource PopUpBackgroundColor}"
+                        BorderBrush="{DynamicResource PopUpMainBorderColor}"
+                        BorderThickness="0,0,1,0"
+                        Command="{Binding PageLeft, RelativeSource={RelativeSource TemplatedParent}}"
+                        Cursor="Hand"
+                        Data="{StaticResource FilledChevronLeftGeometry}"
+                        DockPanel.Dock="Left"
+                        Foreground="{TemplateBinding Foreground}"
+                        HorizontalContentAlignment="Center"
+                        IconHeight="16"
+                        IconWidth="16"
+                        IsVisible="{Binding CanScrollLeft, RelativeSource={RelativeSource TemplatedParent}}"
+                        VerticalContentAlignment="Center"
+                        Width="35" />
+
+                    <Panel>
+                        <ScrollContentPresenter
+                            Background="Transparent"
+                            HorizontalSnapPointsAlignment="{TemplateBinding HorizontalSnapPointsAlignment}"
+                            HorizontalSnapPointsType="{TemplateBinding HorizontalSnapPointsType}"
+                            Name="PART_ContentPresenter"
+                            Padding="{TemplateBinding Padding}"
+                            ScrollViewer.IsScrollInertiaEnabled="{TemplateBinding IsScrollInertiaEnabled}"
+                            VerticalSnapPointsAlignment="{TemplateBinding VerticalSnapPointsAlignment}"
+                            VerticalSnapPointsType="{TemplateBinding VerticalSnapPointsType}">
+                            <ScrollContentPresenter.GestureRecognizers>
+                                <ScrollGestureRecognizer
+                                    CanHorizontallyScroll="{Binding CanHorizontallyScroll, ElementName=PART_ContentPresenter}"
+                                    CanVerticallyScroll="{Binding CanVerticallyScroll, ElementName=PART_ContentPresenter}"
+                                    IsScrollInertiaEnabled="{Binding (ScrollViewer.IsScrollInertiaEnabled), ElementName=PART_ContentPresenter}" />
+                            </ScrollContentPresenter.GestureRecognizers>
+                        </ScrollContentPresenter>
+
+                        <Canvas>
+                            <customControls:AutoScrollSign
+                                HorizontalAlignment="Center"
+                                IsVisible="False"
+                                Name="PART_AutoScrollSign"
+                                VerticalAlignment="Center" />
+                        </Canvas>
+                    </Panel>
+
+                </DockPanel>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+</ResourceDictionary>

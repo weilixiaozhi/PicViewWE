@@ -1,0 +1,30 @@
+<Window
+    ExtendClientAreaTitleBarHeightHint="-1"
+    ExtendClientAreaToDecorationsHint="True"
+    x:Class="PicView.Avalonia.MacOS.Views.BatchResizeWindow"
+    x:DataType="viewModels:CoreViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:main="clr-namespace:PicView.Avalonia.Views.Main;assembly=PicView.Avalonia"
+    xmlns:viewModels="clr-namespace:PicView.Core.ViewModels;assembly=PicView.Core"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border
+        BorderBrush="{DynamicResource WindowBorderColor}"
+        BorderThickness="1"
+        CornerRadius="8">
+        <DockPanel LastChildFill="True">
+            <DockPanel
+                Background="{DynamicResource TitleBarBackgroundColor}"
+                DockPanel.Dock="Top"
+                Height="{StaticResource TopBorderHeight}"
+                PointerPressed="MoveWindow"
+                VerticalAlignment="Top">
+                <TextBlock
+                    Classes="txt"
+                    Text="{CompiledBinding Translation.ResizeImage.Value,
+                                           Mode=OneWay}"
+                    TextAlignment="Center" />
+            </DockPanel>
+            <main:BatchResizeView Background="{DynamicResource WindowMainBackgroundColor}" x:Name="XBatchResizeView" />
+        </DockPanel>
+    </Border>
+</Window>

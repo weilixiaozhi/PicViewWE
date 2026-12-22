@@ -1,0 +1,98 @@
+<customControls:NavigateAbleItem
+    Classes="galleryItem"
+    x:Class="PicView.Avalonia.Views.Gallery.GalleryItem"
+    x:DataType="viewModels:GalleryItemViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:customControls="clr-namespace:PicView.Avalonia.CustomControls"
+    xmlns:viewModels="clr-namespace:PicView.Core.ViewModels;assembly=PicView.Core"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--  Size, margin, padding, border and background come from the styles in GalleryView.axaml  -->
+    <!--  GalleryView.axaml places the tooltip for each layout: above the item unless a style there says otherwise; Masonry and Rows have none  -->
+    <Panel
+        MinHeight="25"
+        MinWidth="25"
+        ToolTip.HorizontalOffset="0"
+        x:Name="TipHost">
+        <customControls:ThumbImage
+            Source="{Binding Image.Value}"
+            Stretch="{CompiledBinding ThumbnailStretch,
+                                      RelativeSource={RelativeSource FindAncestor,
+                                                                     AncestorType=customControls:VirtualizingGallery,
+                                                                     Tree=Visual},
+                                      Mode=OneWay}"
+            x:Name="GalleryImage" />
+
+        <!--  Motion photo badge  -->
+        <Border
+            Background="{DynamicResource GalleryItemBackgroundColor}"
+            BorderBrush="{DynamicResource GalleryItemBorderColor}"
+            BorderThickness="1"
+            CornerRadius="3"
+            HorizontalAlignment="Right"
+            IsHitTestVisible="False"
+            Margin="3"
+            Opacity="0.9"
+            Padding="4,3"
+            VerticalAlignment="Bottom">
+            <Border.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="IsMotionPhoto.Value" />
+                    <Binding Path="$parent[Window].((viewModels:MainWindowViewModel)DataContext).GallerySettings.ShowMotionPhotoBadges.Value" />
+                </MultiBinding>
+            </Border.IsVisible>
+            <Panel Height="9" Width="9">
+                <Path
+                    Data="{StaticResource LivePhotoRingGeometry}"
+                    Height="5.45"
+                    Stretch="Uniform"
+                    Stroke="{DynamicResource MainTextColor}"
+                    StrokeThickness="1.7"
+                    Width="5.45" />
+                <Path
+                    Data="{StaticResource LivePhotoGlyphGeometry}"
+                    Stretch="Uniform"
+                    Stroke="{DynamicResource MainTextColor}"
+                    StrokeLineCap="Round"
+                    StrokeThickness="2" />
+            </Panel>
+        </Border>
+
+        <!--  Grid cells add their file details (GalleryItemFileDetails) here, in GalleryItem.axaml.cs  -->
+
+        <ToolTip.Tip>
+            <StackPanel MaxWidth="600">
+                <TextBlock
+                    Classes="txt bold"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Margin="2,0,2,6"
+                    Text="{CompiledBinding FileName}"
+                    TextWrapping="NoWrap"
+                    x:Name="FileName" />
+                <TextBlock
+                    Classes="txt"
+                    Margin="2,0,2,2"
+                    Text="{CompiledBinding FileLocation}"
+                    TextWrapping="NoWrap"
+                    x:Name="FileLocation" />
+                <TextBlock
+                    Classes="txt"
+                    Margin="2,0,2,2"
+                    Text="{CompiledBinding FileSizeLabeled}"
+                    TextWrapping="NoWrap"
+                    x:Name="FileSize" />
+                <TextBlock
+                    Classes="txt"
+                    Margin="2,0,2,4"
+                    Text="{CompiledBinding FileDate}"
+                    TextWrapping="NoWrap"
+                    x:Name="FileDate" />
+                <TextBlock
+                    Classes="txt"
+                    Margin="2,0,2,4"
+                    Text="{CompiledBinding ImageSize.Value}"
+                    TextWrapping="NoWrap"
+                    x:Name="ImageSize" />
+            </StackPanel>
+        </ToolTip.Tip>
+    </Panel>
+</customControls:NavigateAbleItem>

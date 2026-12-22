@@ -1,0 +1,194 @@
+<UserControl
+    x:Class="PicView.Avalonia.Views.Main.AboutView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:viewModels="clr-namespace:PicView.Core.ViewModels;assembly=PicView.Core"
+    x:DataType="viewModels:CoreViewModel">
+
+    <Panel>
+
+        <StackPanel
+            x:Name="ParentContainer"
+            Margin="0,10,0,10">
+
+            <Viewbox
+                Height="75"
+                Margin="15,30,15,25"
+                HorizontalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="34">
+                    <Image Height="329" Source="{StaticResource LogoImage}" Width="333" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontFamily="/Assets/Fonts/Roboto-Bold.ttf#Roboto"
+                        FontSize="214"
+                        Foreground="{DynamicResource AccentColor}"
+                        Text="PicViewWE" />
+                </StackPanel>
+            </Viewbox>
+
+            <TextBlock
+                Margin="0,0,0,12"
+                HorizontalAlignment="Center"
+                Classes="txt"
+                Foreground="{DynamicResource MainTextColor}"
+                Text="{CompiledBinding Translation.AboutForkNotice.Value, Mode=OneWay}" />
+
+            <Grid
+                Margin="0,0,0,6"
+                HorizontalAlignment="Center"
+                ColumnDefinitions="Auto,Auto"
+                ColumnSpacing="14"
+                RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto"
+                RowSpacing="6">
+                <TextBlock
+                    Grid.Row="0"
+                    Grid.Column="0"
+                    Classes="txt"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Opacity="0.65"
+                    Text="{CompiledBinding Translation.Version.Value, Mode=OneWay}" />
+                <TextBlock
+                    Grid.Row="0"
+                    Grid.Column="1"
+                    Classes="txt bold"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Text="{CompiledBinding AboutView.UpdateVersionNumber.Value, Mode=OneWay}" />
+                <TextBlock
+                    Grid.Row="1"
+                    Grid.Column="0"
+                    Classes="txt"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Opacity="0.65"
+                    Text="{CompiledBinding Translation.AboutBasedOn.Value, Mode=OneWay}" />
+                <TextBlock
+                    Grid.Row="1"
+                    Grid.Column="1"
+                    Classes="txt bold"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Text="PicView 5.3.1" />
+                <TextBlock
+                    Grid.Row="2"
+                    Grid.Column="0"
+                    Classes="txt"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Opacity="0.65"
+                    Text="{CompiledBinding Translation.AboutUpstreamProject.Value, Mode=OneWay}" />
+                <TextBlock
+                    Grid.Row="2"
+                    Grid.Column="1"
+                    Classes="txt bold"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Text="PicView" />
+                <TextBlock
+                    Grid.Row="3"
+                    Grid.Column="0"
+                    Classes="txt"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Opacity="0.65"
+                    Text="{CompiledBinding Translation.AboutUpstreamAuthor.Value, Mode=OneWay}" />
+                <TextBlock
+                    Grid.Row="3"
+                    Grid.Column="1"
+                    Classes="txt bold"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Text="Ruben Hyldgaard Negendahl" />
+                <TextBlock
+                    Grid.Row="4"
+                    Grid.Column="0"
+                    Classes="txt"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Opacity="0.65"
+                    Text="{CompiledBinding Translation.AboutForkAuthor.Value, Mode=OneWay}" />
+                <TextBlock
+                    Grid.Row="4"
+                    Grid.Column="1"
+                    Classes="txt bold"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Text="weilixiaozhi" />
+                <TextBlock
+                    Grid.Row="5"
+                    Grid.Column="0"
+                    Classes="txt"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Opacity="0.65"
+                    Text="{CompiledBinding Translation.AboutLicense.Value, Mode=OneWay}" />
+                <TextBlock
+                    Grid.Row="5"
+                    Grid.Column="1"
+                    Classes="txt bold"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Text="GNU GPLv3" />
+            </Grid>
+
+            <TextBlock
+                Margin="0,8,0,10"
+                HorizontalAlignment="Center"
+                Classes="txt"
+                Foreground="{DynamicResource MainTextColor}"
+                Opacity="0.75"
+                Text="2017 - 2026 © Ruben Hyldgaard Negendahl" />
+
+            <TextBlock
+                Margin="0,5,0,5"
+                HorizontalAlignment="Center"
+                Classes="txt bold"
+                Foreground="{DynamicResource MainTextColor}"
+                Text="{CompiledBinding Translation.Credits.Value}" />
+
+            <HyperlinkButton
+                Margin="0,1,0,5"
+                HorizontalAlignment="Center"
+                NavigateUri="https://github.com/AvaloniaUI/Avalonia"
+                ToolTip.Tip="https://github.com/AvaloniaUI/Avalonia">
+                <TextBlock
+                    Classes="txt"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Text="Avalonia" />
+            </HyperlinkButton>
+
+            <HyperlinkButton
+                Margin="0,1,0,5"
+                HorizontalAlignment="Center"
+                NavigateUri="https://github.com/dlemstra/Magick.NET"
+                ToolTip.Tip="https://github.com/dlemstra/Magick.NET">
+                <TextBlock
+                    Classes="txt"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Text="ImageMagick" />
+            </HyperlinkButton>
+
+            <HyperlinkButton
+                Margin="0,1,0,5"
+                HorizontalAlignment="Center"
+                NavigateUri="https://signpath.org/"
+                ToolTip.Tip="https://signpath.org/">
+                <TextBlock
+                    Classes="txt"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Text="SignPath Foundation." />
+            </HyperlinkButton>
+
+            <HyperlinkButton
+                Margin="0,1,0,5"
+                HorizontalAlignment="Center"
+                NavigateUri="http://Ionicons.com/"
+                ToolTip.Tip="http://Ionicons.com/">
+                <TextBlock
+                    Classes="txt"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Text="Ionicons" />
+            </HyperlinkButton>
+
+            <HyperlinkButton
+                Margin="0,1,0,5"
+                HorizontalAlignment="Center"
+                NavigateUri="https://lucide.dev/"
+                ToolTip.Tip="https://lucide.dev/">
+                <TextBlock
+                    Classes="txt"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Text="Lucide" />
+            </HyperlinkButton>
+        </StackPanel>
+    </Panel>
+</UserControl>

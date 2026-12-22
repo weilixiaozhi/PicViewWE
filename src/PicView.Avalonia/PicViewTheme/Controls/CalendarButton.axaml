@@ -1,0 +1,61 @@
+﻿<ResourceDictionary
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:ClassModifier="internal">
+    <ControlTheme x:Key="{x:Type CalendarButton}" TargetType="CalendarButton">
+        <Setter Property="Foreground" Value="{DynamicResource MainTextColor}" />
+        <Setter Property="Background" Value="{DynamicResource AccentColor}" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontFamily" Value="/Assets/Fonts/Roboto-Medium.ttf#Roboto" />
+        <Setter Property="MinWidth" Value="37" />
+        <Setter Property="MinHeight" Value="38" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+
+                    <Rectangle
+                        Name="SelectedBackground"
+                        Fill="{TemplateBinding Background}"
+                        IsVisible="False"
+                        Opacity="0.75" />
+
+                    <Rectangle
+                        Name="Background"
+                        Fill="{TemplateBinding Background}"
+                        IsVisible="False"
+                        Opacity="0.5" />
+
+                    <!--  Focusable="False"  -->
+                    <ContentPresenter
+                        x:Name="PART_ContentPresenter"
+                        Padding="20,15"
+                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                        FontSize="{TemplateBinding FontSize}"
+                        Foreground="{TemplateBinding Foreground}" />
+
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^:pointerover /template/ Rectangle#Background">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:pressed /template/ Rectangle#Background">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+
+        <Style Selector="^:selected /template/ Rectangle#SelectedBackground">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+
+        <Style Selector="^:inactive /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Opacity" Value="0.95" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

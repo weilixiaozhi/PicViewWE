@@ -1,0 +1,117 @@
+<UserControl
+    x:Class="PicView.Avalonia.Views.Config.NavigationView"
+    x:DataType="viewModels:CoreViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:customControls="clr-namespace:PicView.Avalonia.CustomControls"
+    xmlns:ui="clr-namespace:PicView.Avalonia.UI"
+    xmlns:viewModels="clr-namespace:PicView.Core.ViewModels;assembly=PicView.Core"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:keybindings="using:PicView.Core.Keybindings">
+
+    <StackPanel HorizontalAlignment="Center" Orientation="Vertical">
+
+        <StackPanel Classes="searchHeader">
+            <Image
+                Height="18"
+                Source="{StaticResource SignPostImage}"
+                Width="18" />
+            <TextBlock
+                Classes="txt bold searchHeader"
+                Margin="0,20,0,20"
+                Text="{CompiledBinding Translation.Navigation.Value,
+                                       Mode=OneWay}" />
+        </StackPanel>
+
+        <!--  Subdirectories  -->
+        <Border Classes="searchBorder" ui:SearchProperties.Key="SearchSubdirectory">
+            <customControls:TextToggleButton
+                Classes="MenuItemHover settingsToggleButton"
+                Command="{Binding MainWindows.ActiveWindow.Value.RunActionCommand}" CommandParameter="{x:Static keybindings:Actions.ToggleSubdirectories}"
+                IsChecked="{Binding GlobalSettings.IsIncludingSubdirectories.Value, Mode=OneWay}"
+                Text="{Binding Translation.SearchSubdirectory.Value, Mode=OneWay}"
+                x:Name="IncludeSubdirToggleButton" />
+        </Border>
+
+        <!--  Looping  -->
+        <Border Classes="searchBorder" ui:SearchProperties.Key="Looping">
+            <customControls:TextToggleButton
+                Classes="MenuItemHover settingsToggleButton"
+                Command="{Binding MainWindows.ActiveWindow.Value.RunActionCommand}" CommandParameter="{x:Static keybindings:Actions.ToggleLooping}"
+                IsChecked="{CompiledBinding MainWindows.ActiveWindow.Value.WindowSettings.IsLooping.Value, Mode=OneWay}"
+                Text="{CompiledBinding Translation.LoopThroughImages.Value,
+                                       Mode=OneWay}"
+                ToolTip.Tip="{CompiledBinding Translation.ToggleLooping.Value,
+                                              Mode=OneWay}"
+                x:Name="LoopingToggleButton" />
+        </Border>
+
+        <!--  Taskbar  -->
+        <Border Classes="searchBorder" ui:SearchProperties.Key="TaskbarProgress">
+            <customControls:TextToggleButton
+                Classes="MenuItemHover settingsToggleButton"
+                Command="{Binding MainWindows.ActiveWindow.CurrentValue.RunActionCommand}" CommandParameter="{x:Static keybindings:Actions.ToggleTaskbarProgress}"
+                IsChecked="{CompiledBinding GlobalSettings.IsShowingTaskbarProgress.Value,
+                                            Mode=OneWay}"
+                Text="{CompiledBinding Translation.ToggleTaskbarProgress.Value,
+                                       Mode=OneWay}"
+                x:Name="TaskBarToggleButton" />
+        </Border>
+
+        <!--  Respect folder structure inside archives  -->
+        <Border Classes="searchBorder" ui:SearchProperties.Key="ArchiveFolderStructure">
+            <customControls:TextToggleButton
+                Classes="MenuItemHover settingsToggleButton"
+                IsChecked="{CompiledBinding SettingsViewModel.IsRespectingArchiveStructure.Value,
+                                            Mode=TwoWay}"
+                Text="{CompiledBinding Translation.RespectArchiveFolderStructure.Value,
+                                       Mode=OneWay}"
+                x:Name="RespectArchiveFolderStructureToggleButton" />
+        </Border>
+
+        <!--  Is navigating by clicking  -->
+        <Border Classes="searchBorder" ui:SearchProperties.Key="NavigateByClicking">
+            <customControls:TextToggleButton
+                Classes="MenuItemHover settingsToggleButton"
+                IsChecked="{CompiledBinding SettingsViewModel.IsNavigatingByClicking.Value,
+                                            Mode=TwoWay}"
+                Text="{CompiledBinding Translation.NavigateByClicking.Value,
+                                       Mode=OneWay}"
+                x:Name="IsNavigatingByClickingToggleButton" />
+        </Border>
+
+        <!--  Nav speed  -->
+        <Border Classes="searchBorder" ui:SearchProperties.Key="NavigationSpeed">
+            <StackPanel>
+                <TextBlock
+                    Classes="txt bold"
+                    Margin="0,10,0,10"
+                    MaxWidth="300"
+                    Text="{CompiledBinding Translation.AdjustNavSpeed.Value,
+                                           Mode=OneWay}" />
+                <customControls:CustomSlider
+                    Height="30"
+                    HorizontalAlignment="Center"
+                    IsSnapToTickEnabled="True"
+                    Margin="0,1,0,1"
+                    Maximum="0.95"
+                    Minimum="0.05"
+                    TickFrequency="0.01"
+                    TickPlacement="BottomRight"
+                    Value="{CompiledBinding SettingsViewModel.NavSpeed.Value,
+                                            Mode=TwoWay}"
+                    Width="300" />
+
+                <TextBlock
+                    Classes="txt"
+                    FontFamily="/Assets/Fonts/Roboto-Bold.ttf#Roboto"
+                    Foreground="{DynamicResource MainTextColor}"
+                    Margin="0,0,0,15"
+                    Opacity=".9">
+                    <Run Text="{CompiledBinding SettingsViewModel.GetNavSpeed.Value, Mode=OneWay}" />
+                    <Run Text="{CompiledBinding Translation.SecAbbreviation.Value, Mode=OneWay}" />
+                </TextBlock>
+            </StackPanel>
+        </Border>
+
+    </StackPanel>
+</UserControl>

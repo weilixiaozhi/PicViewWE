@@ -1,0 +1,162 @@
+﻿<customControls:AnimatedPopUp
+    x:Class="PicView.Avalonia.Views.UC.PopUps.QuickSettingsDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:customControls="clr-namespace:PicView.Avalonia.CustomControls"
+    xmlns:keybindings="using:PicView.Core.Keybindings"
+    xmlns:vm="clr-namespace:PicView.Core.ViewModels;assembly=PicView.Core"
+    Padding="20"
+    x:DataType="vm:TabViewModel"
+    ClickingOutsideCloses="True"
+    ZIndex="9">
+    <customControls:AutoScrollViewer>
+        <StackPanel Background="Transparent">
+
+            <Border
+                Background="{DynamicResource PopUpBackgroundColor}"
+                BorderBrush="{DynamicResource PopUpMainBorderColor}"
+                BorderThickness="1"
+                CornerRadius="4">
+                <WrapPanel Orientation="Horizontal">
+                    <!--  All settings  -->
+                    <customControls:TextIconButton
+                        x:Name="AllSettingsButton"
+                        Width="185"
+                        Padding="15,10"
+                        Background="Transparent"
+                        BorderBrush="{DynamicResource PopUpMainBorderColor}"
+                        BorderThickness="0,0,1,0"
+                        Classes="AltHover"
+                        CornerRadius="4,0,0,4"
+                        Foreground="{DynamicResource MainTextColor}"
+                        Icon="{StaticResource GeneralSettingsImage}"
+                        IconHeight="18"
+                        IconMargin="5,0,10,0"
+                        IconWidth="18"
+                        Text="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).Translation.Settings.Value,
+                                               Mode=OneWay}"
+                        TextMargin="0,0,5,0"
+                        TextMaxWidth="170"
+                        ToolTip.Tip="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).Translation.ShowAllSettingsWindow.Value,
+                                                      Mode=OneWay}" />
+
+                    <!--  About  -->
+                    <customControls:TextIconButton
+                        x:Name="AboutButton"
+                        Width="185"
+                        Padding="15,10"
+                        Background="Transparent"
+                        Classes="AltHover"
+                        CornerRadius="0,4,4,0"
+                        Foreground="{DynamicResource MainTextColor}"
+                        Icon="{StaticResource AboutImage}"
+                        IconHeight="18"
+                        IconMargin="5,0,10,0"
+                        IconWidth="18"
+                        Text="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).Translation.About.Value,
+                                               Mode=OneWay}"
+                        TextMargin="0,0,8,0"
+                        TextMaxWidth="170"
+                        ToolTip.Tip="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).Translation.AboutWindow.Value,
+                                                      Mode=OneWay}" />
+                </WrapPanel>
+
+
+            </Border>
+            <WrapPanel
+                MaxWidth="375"
+                Margin="0,15,0,0"
+                Orientation="Horizontal">
+
+                <!--  Zoom to fit  -->
+                <customControls:TextToggleButton
+                    x:Name="ZoomToFitButton"
+                    Width="175"
+                    Height="42"
+                    Margin="6,0,4,8"
+                    Background="{DynamicResource MenuButtonBackground}"
+                    Classes="AltHover"
+                    Command="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).RunActionCommand}"
+                    CommandParameter="{x:Static keybindings:Actions.ZoomToFit}"
+                    Foreground="{DynamicResource MainTextColor}"
+                    IsChecked="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).WindowSettings.IsZoomedToFit.Value,
+                                                Mode=OneWay}"
+                    Text="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).Translation.ZoomToFit.Value,
+                                           Mode=OneWay}"
+                    TextMaxWidth="145"
+                    ToolTip.Tip="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).Translation.ZoomToFit.Value,
+                                                  Mode=OneWay}" />
+
+                <!--  Toggle looping  -->
+                <customControls:TextToggleButton
+                    Width="175"
+                    Height="42"
+                    Margin="6,0,4,8"
+                    Background="{DynamicResource MenuButtonBackground}"
+                    Classes="AltHover"
+                    Command="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).RunActionCommand}"
+                    CommandParameter="{x:Static keybindings:Actions.ToggleLooping}"
+                    Foreground="{DynamicResource MainTextColor}"
+                    IsChecked="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).WindowSettings.IsLooping.Value, Mode=OneWay}"
+                    Text="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).WindowSettings.LoopingText.Value,
+                                           Mode=OneWay}"
+                    TextMaxWidth="155"
+                    ToolTip.Tip="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).Translation.ToggleLooping.Value,
+                                                  Mode=OneWay}" />
+
+                <!--  Toggle auto fit  -->
+                <customControls:TextToggleButton
+                    Width="175"
+                    Height="42"
+                    Margin="6,0,4,8"
+                    Background="{DynamicResource MenuButtonBackground}"
+                    Classes="AltHover"
+                    Command="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).RunActionCommand}"
+                    CommandParameter="{x:Static keybindings:Actions.AutoFitWindow}"
+                    Foreground="{DynamicResource MainTextColor}"
+                    IsChecked="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).IsAutoFit.Value,
+                                                Mode=OneWay}"
+                    Text="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).Translation.AutoFitWindow.Value,
+                                           Mode=OneWay}"
+                    TextMaxWidth="145"
+                    ToolTip.Tip="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).Translation.AutoFitWindow.Value,
+                                                  Mode=OneWay}" />
+
+                <!--  Toggle topmost  -->
+                <customControls:TextToggleButton
+                    Width="175"
+                    Height="42"
+                    Margin="6,0,4,8"
+                    Background="{DynamicResource MenuButtonBackground}"
+                    Classes="AltHover"
+                    Command="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).RunActionCommand}"
+                    CommandParameter="{x:Static keybindings:Actions.SetTopMost}"
+                    Foreground="{DynamicResource MainTextColor}"
+                    IsChecked="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).WindowSettings.IsTopMost.Value, Mode=OneWay}"
+                    Text="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).Translation.StayTopMost.Value,
+                                           Mode=OneWay}"
+                    TextMaxWidth="155"
+                    ToolTip.Tip="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).Translation.StayTopMost.Value,
+                                                  Mode=OneWay}" />
+
+                <!--  Toggle subdirectories  -->
+                <customControls:TextToggleButton
+                    Width="175"
+                    Height="42"
+                    Margin="6,0,4,8"
+                    Background="{DynamicResource MenuButtonBackground}"
+                    Classes="AltHover"
+                    Command="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).RunActionCommand}"
+                    CommandParameter="{x:Static keybindings:Actions.ToggleSubdirectories}"
+                    Foreground="{DynamicResource MainTextColor}"
+                    IsChecked="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).GlobalSettings.IsIncludingSubdirectories.Value,
+                                                Mode=OneWay}"
+                    Text="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).Translation.SearchSubdirectory.Value,
+                                           Mode=OneWay}"
+                    TextMaxWidth="145"
+                    ToolTip.Tip="{CompiledBinding $parent[Window].((vm:MainWindowViewModel)DataContext).Translation.SearchSubdirectory.Value,
+                                                  Mode=OneWay}" />
+            </WrapPanel>
+        </StackPanel>
+    </customControls:AutoScrollViewer>
+</customControls:AnimatedPopUp>

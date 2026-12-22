@@ -1,0 +1,395 @@
+using Avalonia.Controls;
+using PicView.Avalonia.CustomControls;
+using PicView.Avalonia.FileSystem;
+using PicView.Avalonia.Input;
+using PicView.Avalonia.Interfaces;
+using PicView.Avalonia.Printing;
+using PicView.Core.Config;
+using PicView.Core.DebugTools;
+using PicView.Core.Extensions;
+using PicView.Core.ImageEffects;
+using PicView.Core.IPlatform;
+using PicView.Core.Localization;
+using PicView.Core.Printing;
+using PicView.Core.Update;
+using PicView.Core.ViewModels;
+using R3;
+
+namespace PicView.Avalonia.Services;
+
+/// <summary>
+/// Opens a Main Window's Tool Windows, which belong to it, and the App Windows, which belong to the whole app.
+/// </summary>
+/// <param name="mainWindow">The Main Window whose Tool Windows this opens.</param>
+public class WindowInitializer(IWindowProvider provider, MainWindow mainWindow) : IPlatformSpecificUpdate
+{
+    private readonly SecondaryWindowOpener _toolWindows = new(() => mainWindow, provider, () => mainWindow);
+
+    /// <summary>
+    /// Opens the App Windows, shared by every Main Window, and Effects. A window opened outside the lifecycle, as in
+    /// some tests, opens them as its own.
+    /// </summary>
+    private SecondaryWindowOpener AppWindows => mainWindow.Lifecycle?.AppWindows ?? _toolWindows;
+
+    /// <summary>
+    /// Opens Batch Resize, the Tool Window that belongs to the whole app. A window opened outside the lifecycle opens
+    /// it as its own.
+    /// </summary>
+    private SecondaryWindowOpener BatchResizeWindows => mainWindow.Lifecycle?.AppToolWindows ?? _toolWindows;
+
+    /// <summary>
+    /// The Tool Window this main window opened most recently that is still open, else the newest App Window.
+    /// </summary>
+    public Window? NewestOpenWindow =>
+        _toolWindows.NewestOpenWindow ?? BatchResizeWindows.NewestOpenWindow ?? AppWindows.NewestOpenWindow;
+
+    /// <summary>
+    /// Closes this window's Tool Windows, as it closes.
+    /// </summary>
+    public void CloseToolWindows() => _toolWindows.CloseAll();
+
+    public async Task HandlePlatformUpdate(UpdateInfo updateInfo, string tempPath)
+    {
+        await provider.HandlePlatformUpdate(updateInfo, tempPath).ConfigureAwait(false);
+    }
+
+    public void ShowAboutWindow()
+    {
+        if (CurrentCore() is not { } core)
+        {
+            return;
+        }
+
+        core.AboutView ??= new AboutViewModel(this);
+        _ = AppWindows.OpenAsync(SecondaryWindowKind.About, new SecondaryWindowSpec(
+            factory => factory.CreateAboutWindow())
+        {
+            Title = AboutTitle(),
+            Placement = new SecondaryWindowPlacement.CenterScreen(),
+            Configure = window => window.DataContext = core
+        });
+    }
+
+    /// <summary>
+    /// The About window's title, combined with the app name unless the language already names it.
+    /// </summary>
+    private static string AboutTitle()
+    {
+        var language = Settings.UIProperties?.UserLanguage;
+        if (language?.StartsWith("ja", StringComparison.OrdinalIgnoreCase) is true ||
+            language?.StartsWith("vi", StringComparison.OrdinalIgnoreCase) is true)
+        {
+            // Japanese and Vietnamese already contain PicView in translation
+            return TranslationManager.Translation.About ?? string.Empty;
+        }
+
+        return StringExtensions.CombineWithAppName(TranslationManager.Translation.About);
+    }
+
+    public void ShowImageInfoWindow(MainWindowViewModel vm)
+    {
+        vm.InfoWindow ??= new ImageInfoWindowViewModel(vm);
+        if (vm.InfoWindow.ImageInfoWindowConfig?.WindowProperties is null)
+        {
+            vm.InfoWindow.ImageInfoWindowConfig = new ImageInfoWindowConfig();
+            vm.InfoWindow.ImageInfoWindowConfig.Load();
+        }
+
+        vm.Exif ??= new ExifViewModel(vm.Translation.LanguageChanged);
+        var config = vm.InfoWindow.ImageInfoWindowConfig;
+        _ = _toolWindows.OpenAsync(SecondaryWindowKind.ImageInfo, new SecondaryWindowSpec(
+            factory => factory.CreateImageInfoWindow(vm))
+        {
+            Title = StringExtensions.CombineWithAppName(TranslationManager.Translation.ImageInfo),
+            Placement = new SecondaryWindowPlacement.Remembered(config.WindowProperties!, config.SaveAsync),
+            OnClosing = _ =>
+            {
+                vm.Exif?.Dispose();
+                vm.Exif = null;
+                vm.InfoWindow?.Dispose();
+                vm.InfoWindow = null;
+                return Task.CompletedTask;
+            }
+        });
+    }
+
+    public void ShowKeybindingsWindow()
+    {
+        if (CurrentCore() is not { } core)
+        {
+            return;
+        }
+
+        if (core.Keybindings is null)
+        {
+            core.Keybindings = new KeybindingsViewModel();
+            Keymaps.Load(core.PlatformService);
+        }
+
+        if (core.Keybindings.WindowConfig?.WindowProperties is null)
+        {
+            core.Keybindings.WindowConfig = new KeybindingWindowConfig();
+            core.Keybindings.WindowConfig.Load();
+        }
+
+        var config = core.Keybindings.WindowConfig;
+        _ = AppWindows.OpenAsync(SecondaryWindowKind.Keybindings, new SecondaryWindowSpec(
+            factory => factory.CreateKeybindingsWindow())
+        {
+            Title = StringExtensions.CombineWithAppName(TranslationManager.Translation.ApplicationShortcuts),
+            Placement = new SecondaryWindowPlacement.Remembered(config.WindowProperties!, config.SaveAsync),
+            // It records keys, Escape among them
+            CloseOnEscape = false,
+            Configure = window => window.DataContext = core
+        });
+    }
+
+    public async ValueTask ShowSettingsWindow()
+    {
+        if (CurrentCore() is not { } core)
+        {
+            return;
+        }
+
+        if (core.SettingsViewModel is null)
+        {
+            core.SettingsViewModel = new SettingsViewModel(core.Translation, core.GlobalSettings);
+            core.SettingsViewModel.Initialize(new ThemeService(core.MainWindows), new LanguageService(), new ImageSettingsService());
+        }
+
+        if (core.SettingsViewModel.SettingsWindowConfig is null)
+        {
+            core.SettingsViewModel.SettingsWindowConfig = new SettingsWindowConfig();
+            core.SettingsViewModel.SettingsWindowConfig.Load();
+        }
+
+        var config = core.SettingsViewModel.SettingsWindowConfig;
+        await AppWindows.OpenAsync(SecondaryWindowKind.Settings, new SecondaryWindowSpec(
+            factory => factory.CreateSettingsWindow(config))
+        {
+            Title = StringExtensions.CombineWithAppName(TranslationManager.Translation.Settings),
+            Placement = new SecondaryWindowPlacement.Remembered(config.WindowProperties!, config.SaveAsync),
+            Configure = window => window.DataContext = core,
+            OnClosing = async window =>
+            {
+                window.Hide();
+                config.WindowProperties!.LastTab = core.SettingsViewModel.GetLastTabId();
+                await SaveSettingsAsync().ConfigureAwait(false);
+            }
+        }).ConfigureAwait(false);
+    }
+
+    public async Task ShowEffectsWindow()
+    {
+        if (CurrentCore() is not { } core)
+        {
+            return;
+        }
+
+        core.Effects ??= new EffectsViewModel(
+            core.MainWindows.ActiveWindow
+                .Select(window => window?.WindowTabs.ActiveTab.AsObservable() ?? Observable.Return<TabViewModel>(null!))
+                .Switch()
+                .Select(tab => tab?.FileInfo.AsObservable() ?? Observable.Return<FileInfo?>(null))
+                .Switch(),
+            ImageEffectsHelper.ApplyEffects);
+        if (core.Effects.WindowConfig is null)
+        {
+            core.Effects.WindowConfig = new EffectsWindowConfig();
+            core.Effects.WindowConfig.Load();
+        }
+
+        var config = core.Effects.WindowConfig;
+        // Effects works on the Active Main Window, so like the App Windows there is one for the whole app, owned by no
+        // Main Window, and it closes with the last one
+        await AppWindows.OpenAsync(SecondaryWindowKind.Effects, new SecondaryWindowSpec(
+            factory => factory.CreateEffectsWindow())
+        {
+            Title = StringExtensions.CombineWithAppName(TranslationManager.Translation.Effects),
+            Placement = new SecondaryWindowPlacement.Remembered(config.WindowProperties!, config.SaveAsync),
+            Configure = window => window.DataContext = core
+        }).ConfigureAwait(false);
+    }
+
+    public async ValueTask ShowSingleImageResizeWindow()
+    {
+        if (mainWindow.ViewModel is not { } vm)
+        {
+            return;
+        }
+
+        vm.ResizeImageViewModel ??= new ResizeImageViewModel();
+        var config = new ResizeWindowConfig();
+        config.Load();
+        await _toolWindows.OpenAsync(SecondaryWindowKind.SingleImageResize, new SecondaryWindowSpec(
+            factory => factory.CreateSingleImageResizeWindow(vm), WindowOwner.MainWindowExceptMacOS)
+        {
+            Title = StringExtensions.CombineWithAppName(TranslationManager.Translation.Resize),
+            Placement = new SecondaryWindowPlacement.Remembered(config.WindowProperties!, config.SaveAsync)
+        }).ConfigureAwait(false);
+    }
+
+    public async ValueTask ShowBatchResizeWindow()
+    {
+        if (CurrentCore() is not { } core)
+        {
+            return;
+        }
+
+        var windows = BatchResizeWindows;
+        if (windows.IsOpen(SecondaryWindowKind.BatchResize))
+        {
+            // Brought to the front, keeping the files and settings it is editing. This spec never creates a window, so
+            // its title and placement are not used.
+            await windows.OpenAsync(SecondaryWindowKind.BatchResize, new SecondaryWindowSpec(_ => null)
+            {
+                Title = "",
+                Placement = new SecondaryWindowPlacement.CenterScreen()
+            }).ConfigureAwait(false);
+            return;
+        }
+
+        var config = new BatchResizeWindowConfig();
+        config.Load();
+        // CurrentCore found this Main Window's view model above
+        var opener = (MainWindowViewModel)mainWindow.DataContext!;
+        // Listed as a tab lists the directory it is pointed at (ADR-0053)
+        var batch = new BatchResizeViewModel(FilePicker.SelectDirectory, FilePicker.SelectFiles,
+            file => ListForBatchResizeAsync(core, file),
+            core.PlatformService.LocateOnDisk,
+            config.WindowProperties ?? new BatchResizeWindowConfig.BatchResizeWindowProperties());
+        // The files around what this Main Window shows, which come while the window opens: listing them may wait on
+        // the file manager
+        var prefilling = opener.WindowTabs.ActiveTab.CurrentValue is { } tab
+            ? batch.PrefillAsync(tab.FileInfo?.CurrentValue, tab.Model.PixelWidth, tab.Model.PixelHeight)
+            : Task.CompletedTask;
+
+        core.BatchResize = batch;
+        await windows.OpenAsync(SecondaryWindowKind.BatchResize, new SecondaryWindowSpec(
+            factory => factory.CreateBatchResizeWindow())
+        {
+            Title = StringExtensions.CombineWithAppName(TranslationManager.Translation.BatchResize),
+            Placement = new SecondaryWindowPlacement.Remembered(config.WindowProperties!, config.SaveAsync),
+            Configure = window =>
+            {
+                window.DataContext = core;
+                // After its opener lets go of it, so the last window to close runs App Shutdown
+                window.Closed += async (_, _) =>
+                {
+                    if (mainWindow.Lifecycle is { } lifecycle)
+                    {
+                        await lifecycle.ShutdownIfNothingIsOpenAsync().ConfigureAwait(true);
+                    }
+                };
+            },
+            OnClosing = _ =>
+            {
+                batch.RememberSettings();
+                batch.Dispose();
+                if (core.BatchResize == batch)
+                {
+                    core.BatchResize = null;
+                }
+
+                return Task.CompletedTask;
+            }
+        }).ConfigureAwait(false);
+        await prefilling.ConfigureAwait(false);
+    }
+
+    // The files around a file, or those of a folder, listed as a tab lists them and off the window's thread, since the
+    // file manager may be asked
+    private static async ValueTask<IReadOnlyList<FileInfo>> ListForBatchResizeAsync(CoreViewModel core, FileInfo file)
+    {
+        var listing = core.DirectoryListing;
+        var listed = await Task.Run(() => (Directory.Exists(file.FullName)
+                ? listing.FolderAsync(file.FullName, PicView.Core.FileSorting.ListingReuse.Any, CancellationToken.None)
+                : listing.AroundAsync(file, null, PicView.Core.FileSorting.ListingReuse.Any, CancellationToken.None)).AsTask())
+            .ConfigureAwait(false);
+        return listed.Files;
+    }
+
+    public async ValueTask ShowConvertWindow()
+    {
+        var config = new ConvertWindowConfig();
+        config.Load();
+        await _toolWindows.OpenAsync(SecondaryWindowKind.Convert, new SecondaryWindowSpec(
+            factory => factory.CreateConvertWindow(), WindowOwner.MainWindowExceptMacOS)
+        {
+            Title = StringExtensions.CombineWithAppName(TranslationManager.Translation.FileConversion),
+            Placement = new SecondaryWindowPlacement.Remembered(config.WindowProperties!, config.SaveAsync),
+            Configure = window => window.DataContext = mainWindow.DataContext
+        }).ConfigureAwait(false);
+    }
+
+    public void ShowFileAssociationsWindow()
+    {
+        if (CurrentCore() is not { } core)
+        {
+            return;
+        }
+
+        // The view model outlives the window, so reopening only creates the window again
+        core.AssociationsViewModel ??= new FileAssociationsViewModel();
+        _ = AppWindows.OpenAsync(SecondaryWindowKind.FileAssociations, new SecondaryWindowSpec(
+            factory => factory.CreateFileAssociationsWindow())
+        {
+            Title = StringExtensions.CombineWithAppName(TranslationManager.Translation.FileAssociations),
+            Placement = new SecondaryWindowPlacement.CenterScreen(),
+            Configure = window => window.DataContext = core
+        });
+    }
+
+    /// <summary>
+    /// Opens the Print window on a Print Job of what this Main Window shows. The window shows with its spinner first;
+    /// the Print Job then loads off the UI thread.
+    /// </summary>
+    public async Task ShowPrintWindow(MainWindowViewModel vm)
+    {
+        // The window opens at its remembered size and place, so this small file is the only thing read before it shows
+        var config = new PrintWindowConfig();
+        config.Load();
+
+        var preview = new PrintPreviewViewModel { PrintWindowConfig = config };
+        await _toolWindows.OpenAsync(SecondaryWindowKind.PrintPreview, new SecondaryWindowSpec(
+            factory => factory.CreatePrintPreviewWindow(), WindowOwner.MainWindowExceptMacOS)
+        {
+            Title = StringExtensions.CombineWithAppName(TranslationManager.Translation.Print),
+            Placement = new SecondaryWindowPlacement.Remembered(config.WindowProperties!, config.SaveAsync),
+            Configure = window =>
+            {
+                vm.PrintPreview = preview;
+                window.DataContext = vm;
+            },
+            OnOpened = window =>
+            {
+                preview.Disposables.Add(PrintJob.Open(vm, preview, provider.CreateSystemPrinters(),
+                    new PdfSavePathPicker(window), config.WindowProperties, window.Close));
+                return Task.CompletedTask;
+            },
+            OnClosing = _ =>
+            {
+                if (preview.PrintSettings.Value is { } ps)
+                {
+                    RememberedPrintSettings.Remember(ps, config.WindowProperties!);
+                }
+
+                preview.Dispose();
+                if (vm.PrintPreview == preview)
+                {
+                    vm.PrintPreview = null;
+                }
+
+                return Task.CompletedTask;
+            }
+        }).ConfigureAwait(false);
+
+        if (vm.PrintPreview != preview)
+        {
+            // The Print window was open already, with its own Print Job
+            preview.Dispose();
+        }
+    }
+
+    private CoreViewModel? CurrentCore() => (mainWindow.DataContext as MainWindowViewModel)?.Core;
+}

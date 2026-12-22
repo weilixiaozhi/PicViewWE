@@ -1,0 +1,86 @@
+<ResourceDictionary
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:ClassModifier="internal">
+    <ControlTheme x:Key="{x:Type ToggleButton}" TargetType="ToggleButton">
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="{x:Type ToggleButton}">
+                <Border
+                    Name="border"
+                    Padding="{TemplateBinding Padding}"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{TemplateBinding CornerRadius}">
+                    <StackPanel Orientation="Horizontal">
+                        <Decorator
+                            Margin="8"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+
+                            <Canvas Width="20" Height="20">
+                                <Image
+                                    x:Name="UncheckedMark"
+                                    Width="18"
+                                    Height="18"
+                                    IsVisible="True"
+                                    Source="{StaticResource SquareImage}"
+                                    Stretch="Fill" />
+
+                                <Image
+                                    x:Name="CheckedMark"
+                                    Width="18"
+                                    Height="18"
+                                    IsVisible="False"
+                                    Source="{StaticResource SquareCheckedImage}"
+                                    Stretch="Fill" />
+                            </Canvas>
+                        </Decorator>
+                        <ContentPresenter
+                            Name="PART_ContentPresenter"
+                            Margin="7,0,5,0"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            RecognizesAccessKey="True"
+                            TextElement.Foreground="{TemplateBinding Foreground}" />
+                    </StackPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^:checked">
+            <Style Selector="^ /template/ Image#CheckedMark">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+            <Style Selector="^ /template/ Image#UncheckedMark">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+        </Style>
+
+        <Style Selector="^:unchecked">
+            <Style Selector="^ /template/ Image#CheckedMark">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="^ /template/ Image#UncheckedMark">
+                <Setter Property="IsVisible" Value="True" />
+            </Style>
+        </Style>
+
+        <Style Selector="^.AltHover:pointerover /template/ Border#border">
+            <Setter Property="Background" Value="{DynamicResource SecondaryAccentColor}" />
+        </Style>
+
+        <Style Selector="^.MenuItemHover:pointerover /template/ Border#border">
+            <Setter Property="Background" Value="{DynamicResource MenuItemHoverBackground}" />
+        </Style>
+
+        <Style Selector="^:disabled">
+            <Setter Property="Opacity" Value="{DynamicResource ThemeDisabledOpacity}" />
+        </Style>
+
+    </ControlTheme>
+</ResourceDictionary>

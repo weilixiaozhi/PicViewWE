@@ -1,0 +1,61 @@
+<customControls:MainTitleBar
+    IsVisible="{CompiledBinding IsTopToolbarShown.Value,
+                                Mode=OneWay}"
+    x:Class="PicView.Avalonia.MacOS.Views.MacOSTitlebar"
+    x:DataType="viewModels:MainWindowViewModel"
+    x:Name="Titlebar"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:customControls="clr-namespace:PicView.Avalonia.CustomControls;assembly=PicView.Avalonia"
+    xmlns:keybindings="using:PicView.Core.Keybindings"
+    xmlns:uc="clr-namespace:PicView.Avalonia.Views.UC;assembly=PicView.Avalonia"
+    xmlns:viewModels="clr-namespace:PicView.Core.ViewModels;assembly=PicView.Core"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <DockPanel
+        Background="{DynamicResource TitleBarBackgroundColor}"
+        LastChildFill="True"
+        x:Name="TopWindowBorder">
+
+        <!--  Traffic lights reserved  -->
+        <Rectangle DockPanel.Dock="Left" Width="72" />
+
+        <customControls:IconButton
+            Background="Transparent"
+            BorderBrush="{DynamicResource TitleBarBorderColor}"
+            BorderThickness="0"
+            Classes="AltHover"
+            Command="{CompiledBinding TopTitlebarViewModel.ToggleDropDownMenuCommand}"
+            DockPanel.Dock="Right"
+            Foreground="{DynamicResource TitleBarForeground}"
+            Icon="{StaticResource ChevronDownImage}"
+            IconHeight="13"
+            IconWidth="13"
+            IsRepeatEnabled="False"
+            IsTabStop="False"
+            Width="30"
+            x:Name="DropDownMenuButton" />
+
+        <customControls:IconButton
+            Background="Transparent"
+            BorderBrush="{DynamicResource TitleBarBorderColor}"
+            BorderThickness="0"
+            Classes="AltHover"
+            Command="{CompiledBinding RunActionCommand}"
+            CommandParameter="{x:Static keybindings:Actions.NewTab}"
+            DockPanel.Dock="Right"
+            Foreground="{DynamicResource MainTextColor}"
+            Icon="{StaticResource PlusImage}"
+            IconHeight="13"
+            IconWidth="13"
+            IsRepeatEnabled="False"
+            IsTabStop="False"
+            Margin="0"
+            Width="30"
+            x:Name="CreateTabButton" />
+
+        <uc:EditableTitlebar
+            Background="Transparent"
+            Foreground="{DynamicResource EditableTitlebarForeground}"
+            x:Name="EditableTitlebar" />
+    </DockPanel>
+</customControls:MainTitleBar>
