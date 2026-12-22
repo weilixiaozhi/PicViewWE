@@ -742,7 +742,7 @@
     <Border
         Background="{DynamicResource BottomBarBackgroundColor}"
         BorderBrush="{DynamicResource BottomBarBorderColor}"
-        BorderThickness="0,0,0,1"
+        BorderThickness="0"
         ContextMenu="{StaticResource BottomMenu}"
         Height="{CompiledBinding BottombarHeight.Value,
                                  Mode=OneWay}"
@@ -758,7 +758,7 @@
                     ContextMenu="{StaticResource OpenMenu}"
                     Foreground="{DynamicResource BottomBarForegroundColor}"
                     Icon="{StaticResource OpenFolderImage}"
-                    IconHeight="17"
+                    IconHeight="16"
                     IconWidth="20"
                     IsTabStop="False"
                     ToolTip.HorizontalOffset="15"
@@ -816,8 +816,8 @@
                     ContextMenu="{StaticResource RotationContextMenu}"
                     Foreground="{DynamicResource BottomBarForegroundColor}"
                     Icon="{StaticResource RefreshCcwOff}"
-                    IconHeight="17"
-                    IconWidth="17"
+                    IconHeight="16"
+                    IconWidth="16"
                     IsEnabled="{CompiledBinding Availability.CanTransform.Value,
                                                 Mode=OneWay}"
                     IsTabStop="False"
@@ -969,6 +969,12 @@
                     x:Name="SettingsMenuButton" />
 
             </StackPanel>
+            <Border
+                Height="1"
+                VerticalAlignment="Bottom"
+                Background="{DynamicResource BottomBarBorderColor}"
+                IsHitTestVisible="False"
+                x:Name="BottomBarSeparator" />
         </Panel>
     </Border>
 </UserControl>

@@ -73,6 +73,8 @@ public class IconButton : Button
         container.Children.Add(_pathIcon);
 
         Content = container;
+        HorizontalContentAlignment = global::Avalonia.Layout.HorizontalAlignment.Center;
+        VerticalContentAlignment = global::Avalonia.Layout.VerticalAlignment.Center;
 
         // 2. Attach pointer events once
         PointerEntered += OnPointerEntered;

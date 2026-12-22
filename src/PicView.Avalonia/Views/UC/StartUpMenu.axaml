@@ -46,15 +46,18 @@
             Orientation="Horizontal">
 
             <Button x:Name="SelectFileButton" Background="Transparent">
-                <StackPanel Orientation="Horizontal">
+                <StackPanel Height="30" Orientation="Horizontal">
                     <Path
                         Height="18"
+                        VerticalAlignment="Center"
                         Data="{StaticResource FolderGeometry}"
                         Fill="{StaticResource SelectFileBrush}"
                         Stretch="Uniform" />
                     <Label
                         x:Name="OpenFileDialogLabel"
-                        Padding="8,9,15,5"
+                        Padding="8,0,15,0"
+                        VerticalAlignment="Center"
+                        VerticalContentAlignment="Center"
                         Content="{Binding ParentWindowContext.Translation.OpenFileDialog.Value}"
                         FontFamily="/Assets/Fonts/Roboto-Bold.ttf#Roboto"
                         FontSize="14"
@@ -66,12 +69,15 @@
                 <StackPanel Height="30" Orientation="Horizontal">
                     <Path
                         Height="18"
+                        VerticalAlignment="Center"
                         Data="{StaticResource PlaySkipForwardGeometry}"
                         Fill="{StaticResource OpenLastFileBrush}"
                         Stretch="Uniform" />
                     <Label
                         x:Name="OpenLastFileLabel"
-                        Padding="8,8,15,2"
+                        Padding="8,0,15,0"
+                        VerticalAlignment="Center"
+                        VerticalContentAlignment="Center"
                         FontFamily="/Assets/Fonts/Roboto-Bold.ttf#Roboto"
                         FontSize="14"
                         Foreground="{StaticResource OpenLastFileBrush}" />
@@ -83,12 +89,15 @@
                     <Path
                         Width="20"
                         Height="20"
+                        VerticalAlignment="Center"
                         Data="{StaticResource PasteGeometry}"
                         Fill="{StaticResource PasteBrush}"
                         Stretch="Fill" />
                     <Label
                         x:Name="FilePasteLabel"
-                        Padding="8,9,15,5"
+                        Padding="8,0,15,0"
+                        VerticalAlignment="Center"
+                        VerticalContentAlignment="Center"
                         FontFamily="/Assets/Fonts/Roboto-Bold.ttf#Roboto"
                         FontSize="14"
                         Foreground="{StaticResource PasteBrush}" />

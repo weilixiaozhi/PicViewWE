@@ -1,8 +1,6 @@
-PicView is copyright (c) 2017-2024 by Ruben Negendahl.
+PicViewWE is an unofficial fork of PicView, copyright (c) 2017-2024 by Ruben Negendahl.
 
-Source code: https://github.com/Ruben2776/PicView
-
-PicView is released under the terms of the GNU General Public License,
+PicViewWE is released under the terms of the GNU General Public License,
 Version 3, which is available at https://www.gnu.org/licenses/gpl.html 
 and is reproduced verbatim below.
 

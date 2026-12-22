@@ -1,9 +1,9 @@
 <Project>
     <PropertyGroup>
         <Nullable>enable</Nullable>
-        <VersionPrefix>1.0.6</VersionPrefix>
-        <AssemblyVersion>1.0.6.0</AssemblyVersion>
-        <FileVersion>1.0.6</FileVersion>
+        <VersionPrefix>1.0.7</VersionPrefix>
+        <AssemblyVersion>1.0.7.0</AssemblyVersion>
+        <FileVersion>1.0.7</FileVersion>
     </PropertyGroup>
 
     <!-- Magick.NET 15 dropped Intel macOS, so the x64 macOS build passes -p:MagickLegacy=true to stay on 14.x -->

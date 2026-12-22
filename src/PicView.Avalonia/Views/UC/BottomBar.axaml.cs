@@ -216,7 +216,7 @@ public partial class BottomBar : UserControl, IDisposable
         var alphaBrush = new SolidColorBrush(Color.FromArgb(15, 100, 100, 100));
                 
         MainBottomBorder.Background = Brushes.Transparent;
-        MainBottomBorder.BorderThickness = new Thickness(0);
+        BottomBarSeparator.IsVisible = false;
 
         FileMenuButton.Background = Brushes.Transparent;
         FileMenuButton.Classes.Remove("noBorderHover");

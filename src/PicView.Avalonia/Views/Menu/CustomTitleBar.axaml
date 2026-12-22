@@ -13,8 +13,9 @@
     <Border
         Background="{DynamicResource TitleBarBackgroundColor}"
         BorderBrush="{DynamicResource TitleBarBorderColor}"
-        BorderThickness="0,0,0,1"
+        BorderThickness="0"
         x:Name="TopWindowBorder">
+        <Panel>
         <DockPanel LastChildFill="True">
 
             <Border
@@ -23,10 +24,12 @@
                 BorderThickness="0,0,1,0"
                 x:Name="LogoBorder">
                 <Image
-                    Height="25"
-                    Margin="7,1,7,1"
+                    Height="24"
+                    HorizontalAlignment="Center"
+                    Margin="7,0,7,0"
                     Source="{StaticResource LogoImage}"
-                    Width="20" />
+                    VerticalAlignment="Center"
+                    Width="24" />
             </Border>
 
             <customControls:StyledMenu
@@ -1031,8 +1034,8 @@
                 DockPanel.Dock="Right"
                 Foreground="{DynamicResource TitleBarForeground}"
                 Icon="{StaticResource ChevronDownImage}"
-                IconHeight="13"
-                IconWidth="13"
+                IconHeight="12"
+                IconWidth="12"
                 IsRepeatEnabled="False"
                 IsTabStop="False"
                 IsVisible="{Binding TopTitlebarViewModel.IsMenuButtonVisible.Value}"
@@ -1050,8 +1053,8 @@
                 DockPanel.Dock="Right"
                 Foreground="{DynamicResource TitleBarForeground}"
                 Icon="{StaticResource PlusImage}"
-                IconHeight="13"
-                IconWidth="13"
+                IconHeight="12"
+                IconWidth="12"
                 IsRepeatEnabled="False"
                 IsTabStop="False"
                 Margin="0,3,2,3"
@@ -1065,5 +1068,11 @@
                 x:Name="EditableTitlebar" />
 
         </DockPanel>
+            <Border
+                Height="1"
+                VerticalAlignment="Bottom"
+                Background="{DynamicResource TitleBarBorderColor}"
+                IsHitTestVisible="False" />
+        </Panel>
     </Border>
 </customControls:MainTitleBar>
