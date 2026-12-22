@@ -16,7 +16,12 @@
         BorderThickness="0"
         x:Name="TopWindowBorder">
         <Panel>
-        <DockPanel LastChildFill="True">
+            <uc:EditableTitlebar
+                Background="{DynamicResource EditableTitlebarBackground}"
+                Foreground="{DynamicResource EditableTitlebarForeground}"
+                IsVisible="{Binding TopTitlebarViewModel.IsEditableTitlebarVisible.Value}"
+                x:Name="EditableTitlebar" />
+        <DockPanel LastChildFill="False">
 
             <Border
                 Background="{DynamicResource WindowLogoColor}"
@@ -1060,12 +1065,6 @@
                 Margin="0,3,2,3"
                 Width="30"
                 x:Name="CreateTabButton" />
-
-            <uc:EditableTitlebar
-                Background="{DynamicResource EditableTitlebarBackground}"
-                Foreground="{DynamicResource EditableTitlebarForeground}"
-                IsVisible="{Binding TopTitlebarViewModel.IsEditableTitlebarVisible.Value}"
-                x:Name="EditableTitlebar" />
 
         </DockPanel>
             <Border

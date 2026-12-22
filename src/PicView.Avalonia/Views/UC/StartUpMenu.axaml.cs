@@ -240,7 +240,7 @@ public partial class StartUpMenu : UserControl
             }
             else
             {
-                Buttons.Margin = new Thickness(0, 220, 25, bottomMargin - 100);
+                Buttons.Margin = new Thickness(0, 220, 0, bottomMargin - 100);
                 Buttons.VerticalAlignment = VerticalAlignment.Center;
             }
         }

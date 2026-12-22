@@ -40,10 +40,11 @@
         <StackPanel
             x:Name="Buttons"
             Height="30"
-            Margin="0,220,25,16"
+            Margin="0,220,0,16"
             HorizontalAlignment="Center"
-            VerticalAlignment="Bottom"
-            Orientation="Horizontal">
+            Orientation="Horizontal"
+            Spacing="8"
+            VerticalAlignment="Bottom">
 
             <Button x:Name="SelectFileButton" Background="Transparent">
                 <StackPanel Height="30" Orientation="Horizontal">
@@ -55,7 +56,7 @@
                         Stretch="Uniform" />
                     <Label
                         x:Name="OpenFileDialogLabel"
-                        Padding="8,0,15,0"
+                        Padding="8,0,0,0"
                         VerticalAlignment="Center"
                         VerticalContentAlignment="Center"
                         Content="{Binding ParentWindowContext.Translation.OpenFileDialog.Value}"
@@ -75,7 +76,7 @@
                         Stretch="Uniform" />
                     <Label
                         x:Name="OpenLastFileLabel"
-                        Padding="8,0,15,0"
+                        Padding="8,0,0,0"
                         VerticalAlignment="Center"
                         VerticalContentAlignment="Center"
                         FontFamily="/Assets/Fonts/Roboto-Bold.ttf#Roboto"
@@ -95,7 +96,7 @@
                         Stretch="Fill" />
                     <Label
                         x:Name="FilePasteLabel"
-                        Padding="8,0,15,0"
+                        Padding="8,0,0,0"
                         VerticalAlignment="Center"
                         VerticalContentAlignment="Center"
                         FontFamily="/Assets/Fonts/Roboto-Bold.ttf#Roboto"
